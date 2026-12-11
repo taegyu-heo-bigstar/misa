@@ -11,8 +11,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
-RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu "torch" "torchvision" \
-    && pip install '.[vision]'
+RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch" "torchvision" \
+    && pip install '.[vision,api]'
 COPY configs ./configs
 RUN useradd --create-home --uid 10001 misa && mkdir -p /app/output /app/models \
     && chown -R misa:misa /app
