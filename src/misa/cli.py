@@ -1,0 +1,45 @@
+"""CLI entry point."""
+import argparse
+import logging
+import signal
+from . import __version__
+from .application import MisaApplication
+from .config import load_config
+from .media import GStreamerInputAdapter, VideoOutputAdapter
+from .output import MetadataOutputAdapter, OutputRouter
+from .processing import ByteTrackAdapter, PipelineEngine
+from .providers import UltralyticsMisa
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="misa")
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("command", choices=["validate", "run"])
+    parser.add_argument("-c", "--config", default="configs/default.yaml")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        config = load_config(args.config)
+    except Exception as exc:
+        logging.error("invalid configuration (%s); check config file", type(exc).__name__)
+        return 2
+    if args.command == "validate":
+        print("configuration valid")
+        return 0
+    provider = UltralyticsMisa(config.vision)
+    tracker = ByteTrackAdapter(config.vision.track_buffer) if config.vision.tracking else None
+    adapters = []
+    if config.output.uri is not None:
+        adapters.append(VideoOutputAdapter(config.output))
+    if config.output.metadata is not None:
+        adapters.append(MetadataOutputAdapter(config.output.metadata))
+    app = MisaApplication(GStreamerInputAdapter(config.input),
+                          PipelineEngine(provider, tracker),
+                          OutputRouter(adapters, config.output.queue_size), config.frame_queue_size)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: app.stop())
+    return app.run()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
