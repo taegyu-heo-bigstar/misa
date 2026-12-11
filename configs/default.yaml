@@ -12,6 +12,9 @@ vision:
 output:
   uri: rtsp://mediamtx:8554/processed
   metadata: output/metadata.jsonl
+  image_dir: null
+  image_interval_seconds: 5
+  sqlite_path: null
   fps: 15
   queue_size: 2
 frame_queue_size: 2
