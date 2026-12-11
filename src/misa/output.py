@@ -86,3 +86,79 @@ class OutputRouter:
     def shutdown(self):
         for worker in self.workers:
             worker.stop()
+
+
+class ImageOutputAdapter:
+    """Optional sampled raw frames and detected-object crops; local files only."""
+    def __init__(self, directory, interval_seconds):
+        self.directory = Path(directory)
+        self.interval = interval_seconds
+        self.last = float("-inf")
+
+    def publish(self, result):
+        import time
+        import cv2
+        import numpy as np
+        now = time.monotonic()
+        if now - self.last < self.interval:
+            return
+        self.last = now
+        folder = self.directory / str(result.frame.session_id) / str(result.frame.frame_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        image = result.frame.data
+        if not cv2.imwrite(str(folder / "frame.jpg"), image):
+            raise OSError("frame image write failed")
+        h, w = image.shape[:2]
+        for detection in result.detections:
+            x1, y1, x2, y2 = map(int, detection.box)
+            x1, x2 = max(0,x1), min(w,x2)
+            y1, y2 = max(0,y1), min(h,y2)
+            if x2 > x1 and y2 > y1:
+                if not cv2.imwrite(str(folder / (str(detection.detection_id) + ".jpg")),
+                                   image[y1:y2, x1:x2]):
+                    raise OSError("crop image write failed")
+        for idx, segmentation in enumerate(result.segmentations):
+            points = np.asarray(segmentation["polygon"], dtype=np.int32)
+            if len(points) < 3:
+                continue
+            mask = np.zeros((h, w), dtype=np.uint8)
+            cv2.fillPoly(mask, [points], 255)
+            bgra = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
+            bgra[:,:,3] = mask
+            if not cv2.imwrite(str(folder / f"mask-{idx}.png"), bgra):
+                raise OSError("mask image write failed")
+
+    def close(self):
+        pass
+
+
+class SQLiteOutputAdapter:
+    """Optional frame-result snapshot store, not the complete logical ERD."""
+    def __init__(self, path):
+        self.path = Path(path)
+        self.connection = None
+
+    def publish(self, result):
+        import sqlite3
+        if self.connection is None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.connection = sqlite3.connect(self.path)
+            self.connection.execute("PRAGMA journal_mode=WAL")
+            self.connection.execute(
+                "CREATE TABLE IF NOT EXISTS frame_result ("
+                "frame_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, "
+                "sequence_number INTEGER NOT NULL, payload TEXT NOT NULL, "
+                "UNIQUE(session_id, sequence_number))"
+            )
+        frame = result.frame
+        with self.connection:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO frame_result VALUES (?, ?, ?, ?)",
+                (str(frame.frame_id), str(frame.session_id), frame.sequence_number,
+                 json.dumps(result.metadata(), default=str, allow_nan=False)),
+            )
+
+    def close(self):
+        if self.connection is not None:
+            self.connection.close()
+            self.connection = None
