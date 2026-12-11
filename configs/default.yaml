@@ -1,0 +1,17 @@
+input:
+  uri: rtsp://mediamtx:8554/input
+  latency_ms: 100
+  timeout_seconds: 10
+vision:
+  model: yolo26n.pt
+  device: cpu
+  confidence: 0.15
+  image_size: 640
+  tracking: true
+  track_buffer: 30
+output:
+  uri: rtsp://mediamtx:8554/processed
+  metadata: output/metadata.jsonl
+  fps: 15
+  queue_size: 2
+frame_queue_size: 2
