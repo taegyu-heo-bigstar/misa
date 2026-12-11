@@ -110,6 +110,10 @@ class VideoOutputAdapter:
             raise RuntimeError("input resolution changed; restart output")
         G = self.Gst
         check_bus(G, self.pipeline)
+        for segmentation in result.segmentations:
+            points = np.asarray(segmentation["polygon"], dtype=np.int32)
+            if len(points) >= 3:
+                cv2.polylines(image, [points], True, (220, 100, 0), 2)
         for det in result.detections:
             x1,y1,x2,y2 = map(int, det.box)
             cv2.rectangle(image, (x1,y1), (x2,y2), (0,180,0), 2)
