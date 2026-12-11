@@ -6,7 +6,7 @@ from . import __version__
 from .application import MisaApplication
 from .config import load_config
 from .media import GStreamerInputAdapter, VideoOutputAdapter
-from .output import MetadataOutputAdapter, OutputRouter
+from .output import MetadataOutputAdapter, OutputRouter, ImageOutputAdapter, SQLiteOutputAdapter
 from .processing import ByteTrackAdapter, PipelineEngine
 from .providers import UltralyticsMisa
 from .segmentation import YOLOSegMisa
@@ -40,6 +40,10 @@ def main(argv=None):
         adapters.append(VideoOutputAdapter(config.output))
     if config.output.metadata is not None:
         adapters.append(MetadataOutputAdapter(config.output.metadata))
+    if config.output.image_dir is not None:
+        adapters.append(ImageOutputAdapter(config.output.image_dir, config.output.image_interval_seconds))
+    if config.output.sqlite_path is not None:
+        adapters.append(SQLiteOutputAdapter(config.output.sqlite_path))
     app = MisaApplication(GStreamerInputAdapter(config.input),
                           PipelineEngine(provider, tracker, segmenter, semantic),
                           OutputRouter(adapters, config.output.queue_size), config.frame_queue_size)
