@@ -1,0 +1,21 @@
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1
+    ports:
+      - "127.0.0.1:8554:8554"
+    environment:
+      MTX_RTSPTRANSPORTS: tcp
+  misa:
+    build: .
+    init: true
+    depends_on:
+      - mediamtx
+    volumes:
+      - ./configs/default.yaml:/app/configs/default.yaml:ro
+      - misa-output:/app/output
+      - misa-models:/app/models
+    stop_grace_period: 30s
+    profiles: ["engine"]
+volumes:
+  misa-output:
+  misa-models:
