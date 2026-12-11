@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "misa"
+version = "0.0.1"
+description = "Modular single-stream video processing engine"
+requires-python = ">=3.12,<3.13"
+license = {text = "AGPL-3.0-only"}
+dependencies = ["numpy>=1.26,<3", "pydantic>=2.7,<3", "PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+vision = ["ultralytics>=8.4,<9", "lap>=0.5.12,<1"]
+test = ["pytest>=8,<10"]
+api = ["httpx>=0.27,<1"]
+
+[project.scripts]
+misa = "misa.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
