@@ -2,7 +2,6 @@
 from concurrent.futures import ThreadPoolExecutor, Future
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
-from threading import Lock
 from uuid import uuid4
 import base64
 import logging
@@ -112,11 +111,11 @@ class AsyncInferenceManager:
         self.provider.initialize()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="semantic")
 
-    def _execute(self, frame, deadline):
+    def _execute(self, frame, deadline, request_id):
         if time.monotonic() > deadline:
             return None
         text = self.provider.analyze(frame.data)
-        return AnalysisResult(str(uuid4()), str(frame.session_id), str(frame.frame_id),
+        return AnalysisResult(request_id, str(frame.session_id), str(frame.frame_id),
                               frame.sequence_number, self.provider.eye,
                               datetime.now(timezone.utc).isoformat(), text)
 
@@ -145,7 +144,7 @@ class AsyncInferenceManager:
             self.last_submit = now
             if len(self.pending) < self.capacity:
                 deadline = now + self.ttl
-                future = self.executor.submit(self._execute, frame, deadline)
+                future = self.executor.submit(self._execute, frame, deadline, str(uuid4()))
                 self.pending[future] = deadline
             else:
                 self.skipped += 1
