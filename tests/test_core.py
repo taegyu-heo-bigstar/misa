@@ -142,3 +142,20 @@ def test_async_semantic():
         assert engine.execute(frame()).analyses == []
     finally:
         engine.shutdown()
+
+
+def test_sqlite_snapshot(tmp_path):
+    import sqlite3
+    from misa.output import SQLiteOutputAdapter
+    engine = PipelineEngine(FakeMisa())
+    engine.initialize()
+    result = engine.execute(frame())
+    path = tmp_path / "result.sqlite"
+    out = SQLiteOutputAdapter(path)
+    out.publish(result)
+    out.close()
+    with sqlite3.connect(path) as db:
+        row = db.execute("SELECT frame_id, payload FROM frame_result").fetchone()
+    assert row[0] == str(result.frame.frame_id)
+    assert json.loads(row[1])["misa_id"] == "test"
+    engine.shutdown()
