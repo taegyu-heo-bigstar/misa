@@ -42,6 +42,9 @@ class VisionConfig(Strict):
 class OutputConfig(Strict):
     uri: str | None = "rtsp://mediamtx:8554/processed"
     metadata: str | None = "output/metadata.jsonl"
+    image_dir: str | None = None
+    image_interval_seconds: float = Field(5, gt=0)
+    sqlite_path: str | None = None
     fps: int = Field(15, ge=1, le=120)
     queue_size: int = Field(2, ge=1, le=128)
 
@@ -89,7 +92,7 @@ class Config(Strict):
     def validate_routes(self):
         if self.output.uri == self.input.uri:
             raise ValueError("input and output URI must differ")
-        if self.output.uri is None and self.output.metadata is None:
+        if all(x is None for x in (self.output.uri, self.output.metadata, self.output.image_dir, self.output.sqlite_path)):
             raise ValueError("at least one output required")
         return self
 
