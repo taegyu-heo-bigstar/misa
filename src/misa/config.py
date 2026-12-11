@@ -51,10 +51,38 @@ class OutputConfig(Strict):
         return rtsp(value) if value is not None else None
 
 
+class SegmentationConfig(Strict):
+    enabled: bool = False
+    model: str = "yolo26n-seg.pt"
+    device: str = "cpu"
+    confidence: float = Field(0.25, ge=0, le=1)
+
+
+class SemanticConfig(Strict):
+    enabled: bool = False
+    allow_external: bool = False
+    provider: Literal["openai", "gemini"] = "openai"
+    model: str = Field("gpt-4.1-mini", pattern=r"^[A-Za-z0-9._-]+$")
+    key_env: str = Field("OPENAI_API_KEY", pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+    prompt: str = "Describe visible objects and activities. Do not identify people."
+    interval_seconds: float = Field(5, gt=0)
+    ttl_seconds: float = Field(15, gt=0, le=120)
+    timeout_seconds: float = Field(10, gt=0, le=30)
+    queue_size: int = Field(1, ge=1, le=4)
+
+    @model_validator(mode="after")
+    def permission(self):
+        if self.enabled and not self.allow_external:
+            raise ValueError("semantic API requires explicit allow_external")
+        return self
+
+
 class Config(Strict):
     input: InputConfig = Field(default_factory=InputConfig)
     vision: VisionConfig = Field(default_factory=VisionConfig)
     output: OutputConfig = Field(default_factory=OutputConfig)
+    segmentation: SegmentationConfig = Field(default_factory=SegmentationConfig)
+    semantic: SemanticConfig = Field(default_factory=SemanticConfig)
     frame_queue_size: int = Field(2, ge=1, le=128)
 
     @model_validator(mode="after")
