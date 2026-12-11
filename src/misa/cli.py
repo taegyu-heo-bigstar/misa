@@ -9,6 +9,8 @@ from .media import GStreamerInputAdapter, VideoOutputAdapter
 from .output import MetadataOutputAdapter, OutputRouter
 from .processing import ByteTrackAdapter, PipelineEngine
 from .providers import UltralyticsMisa
+from .segmentation import YOLOSegMisa
+from .semantic import RemoteMisa, AsyncInferenceManager
 
 
 def main(argv=None):
@@ -28,13 +30,18 @@ def main(argv=None):
         return 0
     provider = UltralyticsMisa(config.vision)
     tracker = ByteTrackAdapter(config.vision.track_buffer) if config.vision.tracking else None
+    segmenter = YOLOSegMisa(config.segmentation) if config.segmentation.enabled else None
+    semantic = None
+    if config.semantic.enabled:
+        sc = config.semantic
+        semantic = AsyncInferenceManager(RemoteMisa(sc), sc.interval_seconds, sc.ttl_seconds, sc.queue_size)
     adapters = []
     if config.output.uri is not None:
         adapters.append(VideoOutputAdapter(config.output))
     if config.output.metadata is not None:
         adapters.append(MetadataOutputAdapter(config.output.metadata))
     app = MisaApplication(GStreamerInputAdapter(config.input),
-                          PipelineEngine(provider, tracker),
+                          PipelineEngine(provider, tracker, segmenter, semantic),
                           OutputRouter(adapters, config.output.queue_size), config.frame_queue_size)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.stop())
