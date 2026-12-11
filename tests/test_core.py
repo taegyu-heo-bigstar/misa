@@ -98,3 +98,47 @@ def test_provider_swap():
     engine.initialize()
     assert engine.execute(frame()).tracks == []
     engine.shutdown()
+
+
+def test_external_api_requires_opt_in():
+    with pytest.raises(ValidationError):
+        Config.model_validate({"semantic": {"enabled": True}})
+
+
+def test_segmentation_disabled_by_default():
+    assert not Config().segmentation.enabled
+    assert not Config().semantic.enabled
+
+
+def test_segmentation_injection():
+    class Segmenter:
+        def initialize(self): pass
+        def segment(self, frame): return [{"polygon": [[1, 2], [2, 3], [3, 1]]}]
+        def shutdown(self): pass
+    engine = PipelineEngine(FakeMisa(), segmenter=Segmenter())
+    engine.initialize()
+    assert len(engine.execute(frame()).metadata()["segmentations"]) == 1
+    engine.shutdown()
+
+
+def test_async_semantic():
+    import time
+    from misa.semantic import AsyncInferenceManager, SemanticMisa
+    class FakeSemantic(SemanticMisa):
+        eye = ShinigamiEye("fake-vlm", "test", "semantic")
+        def analyze(self, image):
+            return "object"
+    manager = AsyncInferenceManager(FakeSemantic(), 60, 10, 1)
+    engine = PipelineEngine(FakeMisa(), semantic=manager)
+    engine.initialize()
+    try:
+        f = frame()
+        engine.execute(f)
+        next(iter(manager.pending)).result(timeout=2)
+        result = engine.execute(frame(f.session_id, 1))
+        assert result.analyses[0]["frame_id"] == str(f.frame_id)
+        assert result.analyses[0]["text"] == "object"
+        engine.reset()
+        assert engine.execute(frame()).analyses == []
+    finally:
+        engine.shutdown()
