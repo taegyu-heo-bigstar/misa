@@ -3,6 +3,7 @@ from abc import ABC, abstractmethod
 from types import SimpleNamespace
 from uuid import uuid4
 import time
+import logging
 import numpy as np
 from .domain import TrackObservation, ProcessingResult
 
@@ -54,13 +55,19 @@ class ByteTrackAdapter(Tracker):
 
 class PipelineEngine:
     """Sequential P0 path; adapters injected for testing and replacement."""
-    def __init__(self, provider, tracker=None):
+    def __init__(self, provider, tracker=None, segmenter=None, semantic=None):
         self.provider, self.tracker = provider, tracker
+        self.segmenter, self.semantic = segmenter, semantic
+        self.segmentation_errors = 0
         self._session = None
         self._last = -1
 
     def initialize(self):
         self.provider.initialize()
+        if self.segmenter is not None:
+            self.segmenter.initialize()
+        if self.semantic is not None:
+            self.semantic.initialize()
         self.reset()
 
     def reset(self):
@@ -77,8 +84,25 @@ class PipelineEngine:
         started = time.monotonic()
         detections = self.provider.detect(frame)
         tracks = self.tracker.update(frame, detections) if self.tracker is not None else []
-        return ProcessingResult(frame, self.provider.eye, detections, tracks,
-                                (time.monotonic() - started) * 1000)
+        result = ProcessingResult(frame, self.provider.eye, detections, tracks, 0.)
+        if self.segmenter is not None:
+            try:
+                result.segmentations = self.segmenter.segment(frame)
+            except Exception as exc:
+                self.segmentation_errors += 1
+                logging.getLogger(__name__).warning("segmentation failed (%s)", type(exc).__name__)
+        if self.semantic is not None:
+            self.semantic.process(result)
+        result.elapsed_ms = (time.monotonic() - started) * 1000
+        return result
 
     def shutdown(self):
-        self.provider.shutdown()
+        try:
+            if self.semantic is not None:
+                self.semantic.shutdown()
+        finally:
+            try:
+                if self.segmenter is not None:
+                    self.segmenter.shutdown()
+            finally:
+                self.provider.shutdown()
