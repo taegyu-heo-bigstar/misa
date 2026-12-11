@@ -1,0 +1,18 @@
+# Third-party notices — 0.0.1
+
+Project license: AGPL-3.0. Dependencies and models retain their own licenses. This list is preliminary, not a complete SBOM or compliance audit.
+
+| Component | Upstream |
+|---|---|
+| Ultralytics YOLO and ByteTrack integration | https://github.com/ultralytics/ultralytics ; https://www.ultralytics.com/license |
+| PyTorch | https://github.com/pytorch/pytorch |
+| NumPy | https://github.com/numpy/numpy |
+| OpenCV | https://github.com/opencv/opencv |
+| GStreamer and plugins | https://gstreamer.freedesktop.org/documentation/ |
+| MediaMTX | https://github.com/bluenviron/mediamtx |
+| Pydantic | https://github.com/pydantic/pydantic |
+| PyYAML | https://github.com/yaml/pyyaml |
+| HTTPX | https://github.com/encode/httpx |
+| lap | https://github.com/gatagat/lap |
+
+No model weights are intentionally included. Obtain weights from official sources and check their terms. GStreamer plugin and codec distribution conditions, transitive dependencies, container contents and model licenses must be audited before publishing release binaries/images. OpenAI and Gemini usage is subject to provider terms.
