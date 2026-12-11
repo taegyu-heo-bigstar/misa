@@ -1,0 +1,71 @@
+"""Validated YAML configuration."""
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+def rtsp(value: str) -> str:
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"rtsp", "rtsps"} or not parsed.hostname:
+            raise ValueError
+        _ = parsed.port
+    except ValueError:
+        raise ValueError("expected valid RTSP URI") from None
+    if any(ord(c) < 32 for c in value):
+        raise ValueError("control characters in URI")
+    return value
+
+
+class InputConfig(Strict):
+    uri: str = "rtsp://mediamtx:8554/input"
+    latency_ms: int = Field(100, ge=0, le=10000)
+    timeout_seconds: float = Field(10, gt=0, le=120)
+    _uri = field_validator("uri")(rtsp)
+
+
+class VisionConfig(Strict):
+    model: str = "yolo26n.pt"
+    device: str = "cpu"
+    confidence: float = Field(0.15, ge=0.1, le=1)
+    image_size: int = Field(640, ge=32, le=4096)
+    tracking: bool = True
+    track_buffer: int = Field(30, ge=1, le=300)
+
+
+class OutputConfig(Strict):
+    uri: str | None = "rtsp://mediamtx:8554/processed"
+    metadata: str | None = "output/metadata.jsonl"
+    fps: int = Field(15, ge=1, le=120)
+    queue_size: int = Field(2, ge=1, le=128)
+
+    @field_validator("uri")
+    @classmethod
+    def valid_uri(cls, value):
+        return rtsp(value) if value is not None else None
+
+
+class Config(Strict):
+    input: InputConfig = Field(default_factory=InputConfig)
+    vision: VisionConfig = Field(default_factory=VisionConfig)
+    output: OutputConfig = Field(default_factory=OutputConfig)
+    frame_queue_size: int = Field(2, ge=1, le=128)
+
+    @model_validator(mode="after")
+    def validate_routes(self):
+        if self.output.uri == self.input.uri:
+            raise ValueError("input and output URI must differ")
+        if self.output.uri is None and self.output.metadata is None:
+            raise ValueError("at least one output required")
+        return self
+
+
+def load_config(path: str | Path) -> Config:
+    with Path(path).open(encoding="utf-8") as stream:
+        return Config.model_validate(yaml.safe_load(stream) or {})
