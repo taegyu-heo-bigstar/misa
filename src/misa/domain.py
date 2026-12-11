@@ -53,6 +53,8 @@ class ProcessingResult:
     detections: list[Detection]
     tracks: list[TrackObservation]
     elapsed_ms: float
+    segmentations: list[dict] = field(default_factory=list)
+    analyses: list[dict] = field(default_factory=list)
 
     def metadata(self) -> dict:
         f = self.frame
@@ -69,5 +71,7 @@ class ProcessingResult:
             "eye": asdict(self.eye),
             "detections": [asdict(x) for x in self.detections],
             "tracks": [asdict(x) for x in self.tracks],
+            "segmentations": self.segmentations,
+            "analyses": self.analyses,
             "processing_ms": self.elapsed_ms,
         }
