@@ -1,0 +1,45 @@
+classDiagram
+    class AsyncInferenceManager {
+        -RequestQueue queue
+        -dict pending_requests
+        -list workers
+        +submit(AnalysisRequest request)
+        +cancel(UUID request_id)
+        +cancel_session(UUID session_id)
+        +shutdown()
+    }
+    class RequestQueue {
+        -int capacity
+        -Queue queue
+        +enqueue()
+        +dequeue()
+        +clear()
+    }
+    class InferenceWorker {
+        -Misa provider
+        +execute(AnalysisRequest request) AnalysisResult
+        +start()
+        +stop()
+    }
+    class RetryPolicy {
+        +int max_retries
+        +float backoff_seconds
+        +should_retry() bool
+    }
+    class RateLimiter {
+        +int max_requests
+        +int max_concurrent_requests
+        +acquire()
+        +release()
+    }
+    class ResultManager {
+        +accept(AnalysisResult result)
+        +validate_session() bool
+        +validate_freshness() bool
+    }
+    AsyncInferenceManager *-- RequestQueue
+    AsyncInferenceManager *-- "1..*" InferenceWorker
+    InferenceWorker --> Misa
+    InferenceWorker --> RetryPolicy
+    InferenceWorker --> RateLimiter
+    InferenceWorker --> ResultManager

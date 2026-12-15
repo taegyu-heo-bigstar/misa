@@ -1,0 +1,73 @@
+classDiagram
+    class Misa {
+        <<interface>>
+        +initialize()
+        +get_capabilities() list
+        +health_check() bool
+        +shutdown()
+    }
+    class ShinigamiEye {
+        +UUID eye_id
+        +UUID misa_id
+        +str name
+        +str version
+        +str task_type
+        +str model_uri
+        +str license
+        +dict configuration
+    }
+    class LocalMisa {
+        <<abstract>>
+        +load_model()
+        +unload_model()
+    }
+    class RemoteMisa {
+        <<abstract>>
+        +connect()
+        +authenticate()
+    }
+    class DetectionMisa {
+        <<interface>>
+        +detect(Frame frame) list~Detection~
+    }
+    class SegmentationMisa {
+        <<interface>>
+        +segment(SegmentationRequest request) list~Segmentation~
+    }
+    class SemanticMisa {
+        <<interface>>
+        +analyze(AnalysisRequest request) AnalysisResult
+    }
+    class UltralyticsMisa
+    class ONNXMisa
+    class RemoteDetector
+    class YOLOSegMisa
+    class SAM2Misa
+    class RemoteSegmentationMisa
+    class QwenVLMisa
+    class OpenAIMisa
+    class GeminiMisa
+    Misa "1" o-- "0..*" ShinigamiEye : provides
+    Misa <|.. LocalMisa
+    Misa <|.. RemoteMisa
+    Misa <|-- DetectionMisa
+    Misa <|-- SegmentationMisa
+    Misa <|-- SemanticMisa
+    DetectionMisa <|.. UltralyticsMisa
+    DetectionMisa <|.. ONNXMisa
+    DetectionMisa <|.. RemoteDetector
+    SegmentationMisa <|.. YOLOSegMisa
+    SegmentationMisa <|.. SAM2Misa
+    SegmentationMisa <|.. RemoteSegmentationMisa
+    SemanticMisa <|.. QwenVLMisa
+    SemanticMisa <|.. OpenAIMisa
+    SemanticMisa <|.. GeminiMisa
+    LocalMisa <|-- UltralyticsMisa
+    LocalMisa <|-- ONNXMisa
+    LocalMisa <|-- YOLOSegMisa
+    LocalMisa <|-- SAM2Misa
+    LocalMisa <|-- QwenVLMisa
+    RemoteMisa <|-- RemoteDetector
+    RemoteMisa <|-- RemoteSegmentationMisa
+    RemoteMisa <|-- OpenAIMisa
+    RemoteMisa <|-- GeminiMisa

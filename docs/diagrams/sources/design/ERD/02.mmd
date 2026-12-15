@@ -1,0 +1,39 @@
+erDiagram
+    STREAM ||--o{ SESSION : receives
+    SESSION ||--o{ FRAME : contains
+    SESSION ||--o{ TRACK : maintains
+    STREAM {
+        uuid stream_id PK
+        string name
+        string protocol
+        string source_uri
+        string codec
+        datetime created_at
+    }
+    SESSION {
+        uuid session_id PK
+        uuid stream_id FK
+        uuid pipeline_id FK
+        string status
+        datetime started_at
+        datetime ended_at
+        string termination_reason
+    }
+    FRAME {
+        uuid frame_id PK
+        uuid session_id FK
+        bigint sequence_number
+        bigint pts_ns
+        datetime received_at
+        int width
+        int height
+        string pixel_format
+    }
+    TRACK {
+        uuid track_uid PK
+        uuid session_id FK
+        int local_track_id
+        string state
+        datetime first_seen_at
+        datetime last_seen_at
+    }

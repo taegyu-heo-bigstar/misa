@@ -1,0 +1,59 @@
+classDiagram
+    class ProcessingModule {
+        <<interface>>
+        +initialize()
+        +process(ProcessingContext context) ModuleResult
+        +reset()
+        +shutdown()
+    }
+    class DetectionModule {
+        -DetectionMisa provider
+        -float confidence_threshold
+        +process(ProcessingContext context) ModuleResult
+    }
+    class TrackingModule {
+        -Tracker tracker
+        +process(ProcessingContext context) ModuleResult
+        +reset()
+    }
+    class SegmentationModule {
+        -SegmentationMisa provider
+        +process(ProcessingContext context) ModuleResult
+    }
+    class SemanticAnalysisModule {
+        -SemanticMisa provider
+        -int interval_ms
+        +process(ProcessingContext context) ModuleResult
+    }
+    class ClassificationModule {
+        +process(ProcessingContext context) ModuleResult
+    }
+    class PoseEstimationModule {
+        +process(ProcessingContext context) ModuleResult
+    }
+    class RenderingModule {
+        +draw_boxes()
+        +draw_masks()
+        +draw_tracks()
+        +draw_metadata()
+        +process(ProcessingContext context) ModuleResult
+    }
+    class Tracker {
+        <<interface>>
+        +update() list~TrackObservation~
+        +reset()
+    }
+    class ByteTrackAdapter
+    class BoTSORTAdapter
+    class OCSORTAdapter
+    ProcessingModule <|.. DetectionModule
+    ProcessingModule <|.. TrackingModule
+    ProcessingModule <|.. SegmentationModule
+    ProcessingModule <|.. SemanticAnalysisModule
+    ProcessingModule <|.. ClassificationModule
+    ProcessingModule <|.. PoseEstimationModule
+    ProcessingModule <|.. RenderingModule
+    TrackingModule --> Tracker
+    Tracker <|.. ByteTrackAdapter
+    Tracker <|.. BoTSORTAdapter
+    Tracker <|.. OCSORTAdapter

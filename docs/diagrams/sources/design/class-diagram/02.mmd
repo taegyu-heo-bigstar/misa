@@ -1,0 +1,85 @@
+classDiagram
+    class MisaApplication {
+        -Session session
+        -PipelineEngine engine
+        -FrameManager frame_manager
+        -InputAdapter input_adapter
+        -OutputRouter output_router
+        +initialize()
+        +start()
+        +stop()
+        +restart()
+        +get_status() ApplicationState
+    }
+    class PipelineEngine {
+        -PipelineConfig config
+        -ModuleRegistry registry
+        -PipelineScheduler scheduler
+        -ResultManager result_manager
+        +initialize()
+        +validate()
+        +execute(Frame frame) ProcessingResult
+        +reset()
+        +shutdown()
+    }
+    class PipelineConfig {
+        +str pipeline_id
+        +str version
+        +list stages
+        +validate() bool
+    }
+    class StageConfig {
+        +str stage_id
+        +str module_type
+        +str misa_id
+        +str eye_id
+        +list dependencies
+        +int interval_ms
+        +bool enabled
+        +str failure_policy
+    }
+    class ModuleRegistry {
+        -dict factories
+        +register()
+        +create() ProcessingModule
+        +list_modules() list
+    }
+    class PipelineScheduler {
+        -list execution_order
+        +resolve_dependencies()
+        +schedule()
+        +cancel()
+    }
+    class FrameManager {
+        -int capacity
+        -Queue buffer
+        -str overflow_policy
+        +push(Frame frame)
+        +pop() Frame
+        +get_latest() Frame
+        +clear()
+    }
+    class ProcessingModule {
+        <<interface>>
+        +initialize()
+        +process(ProcessingContext context) ModuleResult
+        +reset()
+        +shutdown()
+    }
+    class ResultManager {
+        +merge(ModuleResult result)
+        +get_result() ProcessingResult
+        +update_object_state()
+        +invalidate_session()
+        +clear()
+    }
+    MisaApplication *-- PipelineEngine
+    MisaApplication *-- FrameManager
+    PipelineEngine --> PipelineConfig
+    PipelineConfig *-- "1..*" StageConfig
+    PipelineEngine *-- ModuleRegistry
+    PipelineEngine *-- PipelineScheduler
+    PipelineEngine o-- "1..*" ProcessingModule
+    PipelineEngine --> ResultManager
+    PipelineScheduler --> StageConfig
+    ModuleRegistry ..> ProcessingModule : creates

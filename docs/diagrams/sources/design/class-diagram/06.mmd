@@ -1,0 +1,64 @@
+classDiagram
+    class InputAdapter {
+        <<interface>>
+        +open()
+        +read() Frame
+        +get_status()
+        +close()
+    }
+    class GStreamerInputAdapter {
+        -str source_uri
+        -pipeline
+        -appsink
+        +open()
+        +read() Frame
+        +reconnect()
+        +close()
+    }
+    class FileInputAdapter {
+        +open()
+        +read() Frame
+        +close()
+    }
+    class OutputRouter {
+        -list adapters
+        +register(OutputAdapter adapter)
+        +publish(ProcessingResult result)
+        +shutdown()
+    }
+    class OutputAdapter {
+        <<interface>>
+        +initialize()
+        +publish(ProcessingResult result)
+        +close()
+    }
+    class VideoOutputAdapter {
+        -str output_uri
+        -pipeline
+        -appsrc
+        +encode()
+        +publish(ProcessingResult result)
+    }
+    class ImageOutputAdapter {
+        +encode()
+        +publish(ProcessingResult result)
+    }
+    class MetadataOutputAdapter {
+        +serialize()
+        +publish(ProcessingResult result)
+    }
+    class EventOutputAdapter
+    class StorageAdapter
+    class MediaMTX {
+        <<external system>>
+    }
+    InputAdapter <|.. GStreamerInputAdapter
+    InputAdapter <|.. FileInputAdapter
+    OutputRouter o-- "1..*" OutputAdapter
+    OutputAdapter <|.. VideoOutputAdapter
+    OutputAdapter <|.. ImageOutputAdapter
+    OutputAdapter <|.. MetadataOutputAdapter
+    OutputAdapter <|.. EventOutputAdapter
+    OutputAdapter <|.. StorageAdapter
+    GStreamerInputAdapter ..> MediaMTX : subscribes
+    VideoOutputAdapter ..> MediaMTX : publishes

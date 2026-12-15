@@ -1,0 +1,44 @@
+sequenceDiagram
+    actor Operator
+    participant App as MisaApplication
+    participant Config as PipelineConfig
+    participant Engine as PipelineEngine
+    participant Registry as ModuleRegistry
+    participant M as Misa
+    participant Eye as ShinigamiEye
+    participant Input as InputAdapter
+    participant Output as OutputRouter
+    Operator->>App: Start(config_path)
+    App->>App: INITIALIZING
+    App->>Config: Load configuration
+    Config-->>App: PipelineConfig
+    App->>Engine: Validate configuration
+    Engine->>Registry: Check available modules
+    Registry-->>Engine: Module definitions
+    Engine->>Engine: Validate dependencies
+    alt Invalid configuration
+        Engine-->>App: ValidationError
+        App->>App: ERROR
+        App-->>Operator: Initialization failed
+    else Valid configuration
+        App->>Engine: Initialize modules
+        Engine->>M: Initialize provider
+        M->>Eye: Resolve model specification
+        alt LocalMisa
+            M->>M: Load model into CPU/GPU
+        else RemoteMisa
+            M->>M: Configure API client
+        end
+        M-->>Engine: Ready
+        App->>Output: Initialize outputs
+        App->>Input: Connect video source
+        alt Resources ready
+            Input-->>App: Connected
+            App->>App: RUNNING
+            App-->>Operator: Started
+        else Initialization failed
+            App->>App: Release acquired resources
+            App->>App: ERROR
+            App-->>Operator: Failed
+        end
+    end

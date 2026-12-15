@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant PE as PipelineEngine
+    participant OR as OutputRouter
+    participant VO as VideoOutputAdapter
+    participant IO as ImageOutputAdapter
+    participant DO as MetadataOutputAdapter
+    participant EO as EventOutputAdapter
+    participant MTX as MediaMTX
+    participant ST as StorageAdapter
+    participant Client as Consumer
+    PE->>OR: ProcessingResult and FrameRef
+    par Video output
+        OR->>VO: Publish frame and results
+        VO->>VO: Render overlay
+        VO->>VO: Encode H.264
+        VO->>MTX: Publish RTSP
+        MTX-->>Client: Video stream
+    and Image output
+        OR->>IO: Generate image
+        IO->>IO: Crop or apply mask
+        IO-->>Client: JPEG / PNG
+    and Metadata output
+        OR->>DO: Serialize result
+        DO-->>Client: JSON / WebSocket
+    and Event output
+        OR->>EO: Publish events
+        EO-->>Client: Event
+    and Optional persistence
+        OR->>ST: Store selected results
+        ST-->>OR: Artifact reference
+    end

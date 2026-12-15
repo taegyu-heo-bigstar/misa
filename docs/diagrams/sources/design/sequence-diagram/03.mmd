@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant PE as PipelineEngine
+    participant DM as DetectionModule
+    participant M as LocalMisa
+    participant Eye as ShinigamiEye
+    participant RT as InferenceRuntime
+    participant TM as TrackingModule
+    participant RM as ResultManager
+    PE->>DM: Process(frame)
+    DM->>M: Detect(frame, eye_id)
+    M->>Eye: Resolve model configuration
+    Eye-->>M: Model specification
+    M->>M: Preprocess frame
+    M->>RT: Run inference
+    RT-->>M: Raw result
+    M->>M: Postprocess and normalize
+    M-->>DM: Detection list
+    DM-->>PE: DetectionResult
+    PE->>TM: Update(frame, detections)
+    TM->>TM: Associate objects
+    TM->>TM: Update tracking state
+    TM-->>PE: TrackObservation list
+    PE->>RM: Merge detection and tracking
+    RM-->>PE: ProcessingResult

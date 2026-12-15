@@ -1,0 +1,57 @@
+erDiagram
+    FRAME ||--o{ DETECTION : contains
+    FRAME ||--o{ TRACK_OBSERVATION : captures
+    TRACK ||--o{ TRACK_OBSERVATION : maintains
+    DETECTION o|--o| TRACK_OBSERVATION : associated
+    FRAME ||--o{ SEGMENTATION : contains
+    DETECTION o|--o{ SEGMENTATION : references
+    TRACK o|--o{ SEGMENTATION : references
+    DETECTION {
+        uuid detection_id PK
+        uuid frame_id FK
+        uuid stage_id FK
+        uuid eye_id FK
+        int class_id
+        string class_name
+        float confidence
+        float x_min
+        float y_min
+        float x_max
+        float y_max
+    }
+    TRACK {
+        uuid track_uid PK
+        uuid session_id FK
+        int local_track_id
+        string state
+        datetime first_seen_at
+        datetime last_seen_at
+    }
+    TRACK_OBSERVATION {
+        uuid observation_id PK
+        uuid track_uid FK
+        uuid frame_id FK
+        uuid detection_id FK
+        float x_min
+        float y_min
+        float x_max
+        float y_max
+        string position_source
+    }
+    SEGMENTATION {
+        uuid segmentation_id PK
+        uuid frame_id FK
+        uuid stage_id FK
+        uuid eye_id FK
+        uuid detection_id FK
+        uuid track_uid FK
+        string mask_uri
+        string mask_format
+        string coordinate_space
+        float confidence
+    }
+    FRAME {
+        uuid frame_id PK
+        uuid session_id FK
+        bigint sequence_number
+    }

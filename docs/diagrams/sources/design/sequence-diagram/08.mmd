@@ -1,0 +1,31 @@
+sequenceDiagram
+    participant MTX as MediaMTX
+    participant Input as InputAdapter
+    participant App as MisaApplication
+    participant PE as PipelineEngine
+    participant FM as FrameManager
+    participant AM as AsyncInferenceManager
+    participant RM as ResultManager
+    MTX--xInput: Stream disconnected
+    Input->>App: ConnectionLost
+    App->>App: RECONNECTING
+    App->>PE: Pause processing
+    loop Until successful or retry limit
+        Input->>MTX: Reconnect
+        MTX-->>Input: Connection result
+    end
+    alt Reconnection successful
+        alt Tracking continuity not guaranteed
+            App->>AM: Cancel old session requests
+            App->>FM: Clear old frames
+            App->>PE: Reset stateful modules
+            App->>RM: Invalidate old session
+            App->>App: Create new session
+        end
+        App->>PE: Resume
+        App->>App: RUNNING
+    else Reconnection failed
+        App->>PE: Shutdown
+        App->>App: Release resources
+        App->>App: ERROR
+    end

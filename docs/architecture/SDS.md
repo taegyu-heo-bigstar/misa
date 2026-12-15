@@ -6,28 +6,9 @@ Version: 0.0.1 | Status: Draft
 ## 1. 아키텍처
 Pipeline + Hexagonal Architecture, 일부 event-driven 처리. 초기 modular monolith이며 외부 MediaMTX와 연동한다. 단일 입력 스트림에서 독립적인 처리 모듈 및 기능별 추론 어댑터를 조립한다.
 
-```mermaid
-flowchart LR
-    Source --> MTX[MediaMTX]
-    MTX --> IN[GStreamer input]
-    IN --> FM[Bounded frame buffer]
-    FM --> PE[PipelineEngine]
-    PE --> DET[DetectionModule]
-    DET --> TRK[TrackingModule]
-    TRK --> SEG[SegmentationModule optional]
-    TRK --> Q[Bounded analysis queue]
-    Q --> WORK[Async inference workers]
-    DET --> RM[ResultManager]
-    TRK --> RM
-    SEG --> RM
-    WORK --> RM
-    RM --> OR[OutputRouter]
-    OR --> VO[GStreamer video output]
-    VO --> MTX
-    OR --> IO[Image output]
-    OR --> MO[Metadata and event output]
-    OR --> ST[Optional storage]
-```
+![1. 아키텍처](../diagrams/images/architecture/SDS/01.png)
+
+[Mermaid source](../diagrams/sources/architecture/SDS/01.mmd)
 
 ## 2. 명명 규칙
 - Misa: 기존 InferenceProvider; 추론 실행 및 자원 관리.

@@ -1,0 +1,58 @@
+classDiagram
+    direction TB
+    class MisaApplication
+    class PipelineEngine
+    class FrameManager
+    class ResultManager
+    class OutputRouter
+    class MetricsCollector
+    class PipelineConfig
+    class InputAdapter {
+        <<interface>>
+    }
+    class ProcessingModule {
+        <<interface>>
+    }
+    class OutputAdapter {
+        <<interface>>
+    }
+    class Misa {
+        <<interface>>
+    }
+    class ShinigamiEye
+    class GStreamerInputAdapter
+    class DetectionModule
+    class TrackingModule
+    class SegmentationModule
+    class SemanticAnalysisModule
+    class LocalMisa
+    class RemoteMisa
+    class VideoOutputAdapter
+    class ImageOutputAdapter
+    class MetadataOutputAdapter
+    MisaApplication *-- PipelineEngine
+    MisaApplication *-- FrameManager
+    MisaApplication *-- ResultManager
+    MisaApplication *-- OutputRouter
+    MisaApplication *-- MetricsCollector
+    MisaApplication --> InputAdapter
+    PipelineEngine --> PipelineConfig
+    PipelineEngine --> FrameManager
+    PipelineEngine --> ResultManager
+    PipelineEngine o-- ProcessingModule
+    InputAdapter <|.. GStreamerInputAdapter
+    ProcessingModule <|.. DetectionModule
+    ProcessingModule <|.. TrackingModule
+    ProcessingModule <|.. SegmentationModule
+    ProcessingModule <|.. SemanticAnalysisModule
+    DetectionModule ..> Misa
+    SegmentationModule ..> Misa
+    SemanticAnalysisModule ..> Misa
+    Misa <|-- LocalMisa
+    Misa <|-- RemoteMisa
+    Misa "1" o-- "0..*" ShinigamiEye : provides
+    OutputRouter o-- OutputAdapter
+    OutputRouter --> ResultManager
+    OutputAdapter <|.. VideoOutputAdapter
+    OutputAdapter <|.. ImageOutputAdapter
+    OutputAdapter <|.. MetadataOutputAdapter

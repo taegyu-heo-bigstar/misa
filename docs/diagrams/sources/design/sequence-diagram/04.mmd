@@ -1,0 +1,47 @@
+sequenceDiagram
+    participant PE as PipelineEngine
+    participant SM as SemanticAnalysisModule
+    participant AM as AsyncInferenceManager
+    participant Q as RequestQueue
+    participant W as InferenceWorker
+    participant M as RemoteMisa
+    participant Eye as ShinigamiEye
+    participant API as External API
+    participant RM as ResultManager
+    PE->>SM: Analyze(frame, track)
+    SM->>SM: Prepare request
+    SM->>AM: Submit(request)
+    AM->>AM: Validate transmission policy
+    alt Transmission prohibited or queue full
+        AM-->>SM: Rejected
+        SM-->>PE: Skipped
+    else Accepted
+        AM->>Q: Enqueue request
+        AM-->>SM: Accepted(request_id)
+        SM-->>PE: PENDING
+        par Real-time processing
+            PE->>PE: Process subsequent frames
+        and Asynchronous inference
+            W->>Q: Dequeue request
+            Q-->>W: AnalysisRequest
+            W->>M: Analyze(request)
+            M->>Eye: Resolve API model
+            loop Retry while policy and deadline allow
+                M->>API: HTTPS request
+                API-->>M: Response or error
+            end
+            alt Successful response
+                M->>M: Normalize response
+                M-->>W: AnalysisResult
+                W->>RM: Accept result
+                alt Valid session and target and freshness
+                    RM->>RM: Update analysis state
+                else Invalid or expired result
+                    RM->>RM: Reject state update
+                end
+            else Terminal failure
+                M-->>W: InferenceError
+                W->>RM: Record failure
+            end
+        end
+    end

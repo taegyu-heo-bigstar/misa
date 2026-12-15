@@ -1,0 +1,20 @@
+flowchart LR
+    Source --> MTX[MediaMTX]
+    MTX --> IN[GStreamer input]
+    IN --> FM[Bounded frame buffer]
+    FM --> PE[PipelineEngine]
+    PE --> DET[DetectionModule]
+    DET --> TRK[TrackingModule]
+    TRK --> SEG[SegmentationModule optional]
+    TRK --> Q[Bounded analysis queue]
+    Q --> WORK[Async inference workers]
+    DET --> RM[ResultManager]
+    TRK --> RM
+    SEG --> RM
+    WORK --> RM
+    RM --> OR[OutputRouter]
+    OR --> VO[GStreamer video output]
+    VO --> MTX
+    OR --> IO[Image output]
+    OR --> MO[Metadata and event output]
+    OR --> ST[Optional storage]

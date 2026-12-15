@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant PE as PipelineEngine
+    participant DM as DetectionModule
+    participant YOLO as UltralyticsMisa
+    participant TM as TrackingModule
+    participant BT as ByteTrackAdapter
+    participant SM as SegmentationModule
+    participant SAM as SAM2Misa
+    participant RM as ResultManager
+    PE->>DM: Process(frame)
+    DM->>YOLO: Detect(frame)
+    YOLO-->>DM: Bounding boxes
+    DM-->>PE: Detections
+    PE->>TM: Update(frame, detections)
+    TM->>BT: Associate detections
+    BT-->>TM: Track IDs and positions
+    TM-->>PE: TrackObservations
+    opt Segmentation enabled
+        PE->>SM: Segment(frame, targets)
+        SM->>SAM: Generate masks
+        SAM-->>SM: Object masks
+        SM->>SM: Map to source coordinates
+        SM-->>PE: SegmentationResult
+    end
+    PE->>RM: Merge results
+    RM-->>PE: ProcessingResult

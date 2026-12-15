@@ -1,0 +1,46 @@
+sequenceDiagram
+    actor Operator
+    participant App as MisaApplication
+    participant Input as InputAdapter
+    participant MTX as MediaMTX
+    participant FM as FrameManager
+    participant PE as PipelineEngine
+    participant M as Misa
+    participant Eye as ShinigamiEye
+    participant RM as ResultManager
+    participant Out as OutputRouter
+    participant Client as Consumer
+    Operator->>App: Start(config)
+    App->>PE: Validate pipeline
+    App->>M: Initialize
+    M->>Eye: Resolve model
+    App->>Input: Open stream
+    Input->>MTX: Subscribe RTSP
+    MTX-->>Input: Connected
+    App-->>Operator: RUNNING
+    loop Video processing
+        MTX-->>Input: Video packets
+        Input->>Input: Decode
+        Input->>FM: Push frame
+        FM-->>PE: Frame
+        PE->>M: Inference request
+        M->>M: Execute with selected eye
+        M-->>PE: Normalized result
+        PE->>PE: Tracking and postprocessing
+        PE->>RM: Merge results
+        PE->>Out: ProcessingResult and FrameRef
+        par Video output
+            Out->>MTX: Publish processed stream
+            MTX-->>Client: Video
+        and Image output if enabled
+            Out-->>Client: Image
+        and Metadata output if enabled
+            Out-->>Client: JSON
+        end
+    end
+    Operator->>App: Stop
+    App->>PE: Shutdown
+    App->>M: Release resources
+    App->>Input: Close stream
+    App->>Out: Shutdown
+    App-->>Operator: IDLE

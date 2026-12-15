@@ -1,0 +1,107 @@
+classDiagram
+    class Session {
+        +UUID session_id
+        +UUID stream_id
+        +str status
+        +datetime started_at
+        +datetime ended_at
+    }
+    class Frame {
+        +UUID frame_id
+        +UUID session_id
+        +int sequence_number
+        +int pts_ns
+        +int width
+        +int height
+        +str pixel_format
+        +FrameBuffer data
+    }
+    class BoundingBox {
+        +float x_min
+        +float y_min
+        +float x_max
+        +float y_max
+        +get_width() float
+        +get_height() float
+        +validate() bool
+    }
+    class Detection {
+        +UUID detection_id
+        +UUID frame_id
+        +int class_id
+        +str class_name
+        +float confidence
+    }
+    class Track {
+        +UUID track_uid
+        +UUID session_id
+        +int local_track_id
+        +str state
+        +datetime first_seen_at
+        +datetime last_seen_at
+    }
+    class TrackObservation {
+        +UUID frame_id
+        +UUID track_uid
+        +UUID detection_id
+        +str position_source
+    }
+    class Segmentation {
+        +UUID segmentation_id
+        +UUID frame_id
+        +UUID track_uid
+        +Mask mask
+        +str coordinate_space
+    }
+    class AnalysisRequest {
+        +UUID request_id
+        +UUID session_id
+        +UUID frame_id
+        +UUID track_uid
+        +UUID eye_id
+        +str task_type
+        +datetime deadline
+    }
+    class AnalysisResult {
+        +UUID result_id
+        +UUID request_id
+        +UUID eye_id
+        +UUID misa_id
+        +dict result_data
+        +datetime completed_at
+    }
+    class ProcessingContext {
+        +Frame frame
+        +dict stage_results
+        +dict shared_state
+        +get_result(str stage_id)
+    }
+    class ModuleResult {
+        +str stage_id
+        +str status
+        +dict data
+        +float elapsed_ms
+    }
+    class ProcessingResult {
+        +UUID session_id
+        +UUID frame_id
+        +list detections
+        +list tracks
+        +list segmentations
+        +list analyses
+        +dict metadata
+    }
+    Session "1" --> "0..*" Frame
+    Session "1" --> "0..*" Track
+    Detection *-- BoundingBox
+    TrackObservation *-- BoundingBox
+    Track "1" --> "0..*" TrackObservation
+    Frame "1" --> "0..*" Detection
+    Frame "1" --> "0..*" Segmentation
+    AnalysisRequest "1" --> "0..1" AnalysisResult
+    ProcessingContext --> Frame
+    ProcessingContext o-- ModuleResult
+    ProcessingResult o-- Detection
+    ProcessingResult o-- TrackObservation
+    ProcessingResult o-- Segmentation
+    ProcessingResult o-- AnalysisResult

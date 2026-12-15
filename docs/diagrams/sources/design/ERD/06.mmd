@@ -1,0 +1,38 @@
+erDiagram
+    SESSION ||--o{ OUTPUT_ARTIFACT : generates
+    SESSION ||--o{ EVENT : generates
+    SESSION ||--o{ PERFORMANCE_METRIC : records
+    FRAME o|--o{ OUTPUT_ARTIFACT : references
+    TRACK o|--o{ OUTPUT_ARTIFACT : references
+    TRACK o|--o{ EVENT : concerns
+    OUTPUT_ARTIFACT {
+        uuid artifact_id PK
+        uuid session_id FK
+        uuid frame_id FK
+        uuid track_uid FK
+        string artifact_type
+        string format
+        string protocol
+        string uri
+        bigint size_bytes
+        datetime created_at
+        datetime expires_at
+    }
+    EVENT {
+        uuid event_id PK
+        uuid session_id FK
+        uuid track_uid FK
+        string event_type
+        string severity
+        json payload
+        datetime occurred_at
+    }
+    PERFORMANCE_METRIC {
+        uuid metric_id PK
+        uuid session_id FK
+        uuid stage_id FK
+        string metric_name
+        double metric_value
+        string unit
+        datetime measured_at
+    }

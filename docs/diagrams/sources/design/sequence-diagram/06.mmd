@@ -1,0 +1,34 @@
+sequenceDiagram
+    participant FM as FrameManager
+    participant PE as PipelineEngine
+    participant LM as LocalMisa
+    participant TM as TrackingModule
+    participant AM as AsyncInferenceManager
+    participant RM as RemoteMisa
+    participant API as External API
+    participant Result as ResultManager
+    participant Out as OutputRouter
+    par Real-time pipeline
+        loop Each processed frame
+            FM-->>PE: Frame N
+            PE->>LM: Object detection
+            LM-->>PE: Detections
+            PE->>TM: Update tracks
+            TM-->>PE: Track observations
+            PE->>Result: Update current result
+            opt Analysis interval or trigger reached
+                PE->>AM: Submit semantic analysis
+                AM-->>PE: Accepted or skipped
+            end
+            Result-->>PE: Latest valid result
+            PE->>Out: Publish frame N
+        end
+    and Independent analysis worker
+        loop While running
+            AM->>RM: Analyze queued frame
+            RM->>API: Request
+            API-->>RM: Response
+            RM-->>AM: AnalysisResult
+            AM->>Result: Apply valid result
+        end
+    end

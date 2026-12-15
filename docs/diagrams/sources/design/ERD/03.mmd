@@ -1,0 +1,40 @@
+erDiagram
+    PIPELINE ||--|{ PIPELINE_STAGE : contains
+    PROCESSING_MODULE ||--o{ PIPELINE_STAGE : implements
+    PIPELINE_STAGE ||--o{ STAGE_DEPENDENCY : dependent
+    PIPELINE_STAGE ||--o{ STAGE_DEPENDENCY : prerequisite
+    SHINIGAMI_EYE o|--o{ PIPELINE_STAGE : assigned
+    PIPELINE {
+        uuid pipeline_id PK
+        string name
+        string version
+        string description
+        datetime created_at
+    }
+    PROCESSING_MODULE {
+        uuid module_id PK
+        string name
+        string module_type
+        string implementation
+        string version
+        boolean stateful
+    }
+    PIPELINE_STAGE {
+        uuid stage_id PK
+        uuid pipeline_id FK
+        uuid module_id FK
+        uuid eye_id FK
+        boolean enabled
+        int interval_ms
+        string execution_mode
+        string failure_policy
+        json configuration
+    }
+    STAGE_DEPENDENCY {
+        uuid stage_id PK,FK
+        uuid prerequisite_stage_id PK,FK
+    }
+    SHINIGAMI_EYE {
+        uuid eye_id PK
+        string name
+    }

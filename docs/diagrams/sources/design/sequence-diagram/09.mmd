@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor Operator
+    participant App as MisaApplication
+    participant Input as InputAdapter
+    participant FM as FrameManager
+    participant PE as PipelineEngine
+    participant AM as AsyncInferenceManager
+    participant M as Misa
+    participant OR as OutputRouter
+    participant ST as StorageAdapter
+    Operator->>App: Stop
+    App->>App: STOPPING
+    App->>Input: Stop receiving frames
+    App->>PE: Stop scheduling
+    App->>AM: Reject new requests
+    App->>AM: Drain or cancel pending requests
+    AM-->>App: Workers stopped
+    App->>PE: Shutdown modules
+    PE-->>App: Processing stopped
+    App->>OR: Flush and close outputs
+    opt Persistence enabled
+        App->>ST: Flush pending writes
+        App->>ST: Close storage
+    end
+    App->>M: Release inference resources
+    App->>FM: Release frame buffers
+    App->>Input: Close connection
+    App->>App: IDLE
+    App-->>Operator: Stopped
