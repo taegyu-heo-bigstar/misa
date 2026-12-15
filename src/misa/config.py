@@ -31,6 +31,8 @@ class InputConfig(Strict):
 
 
 class VisionConfig(Strict):
+    remote_url: str | None = None
+    remote_token_env: str = "MISA_EYES_TOKEN"
     model: str = "yolo26n.pt"
     device: str = "cpu"
     confidence: float = Field(0.15, ge=0.1, le=1)

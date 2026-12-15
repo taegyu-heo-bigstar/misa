@@ -1,0 +1,69 @@
+"""Internal, authenticated detection provider; tracking remains per Misa."""
+import os
+import uuid
+import numpy as np
+from .domain import Detection,ShinigamiEye
+from .providers import DetectionMisa
+
+MAX_BYTES=8*1024*1024
+
+class InferenceUnavailable(RuntimeError):
+    pass
+
+class RemoteDetectionMisa(DetectionMisa):
+    def __init__(self,config):
+        self.config=config
+        self.client=None
+        self._eye=ShinigamiEye(config.model,"shinigami-eyes")
+        self.client_id=uuid.uuid4().hex
+
+    @property
+    def eye(self):
+        return self._eye
+
+    def initialize(self):
+        import httpx
+        from urllib.parse import urlsplit
+        url=urlsplit(self.config.remote_url)
+        if url.scheme not in ("http","https") or not url.hostname or url.username or url.password or url.query or url.fragment:
+            raise ValueError("invalid Eyes URL")
+        token=os.environ.get(self.config.remote_token_env,"")
+        if len(token)<32:
+            raise ValueError("Eyes token is required")
+        self.client=httpx.Client(base_url=self.config.remote_url.rstrip("/"),timeout=3.0,
+            trust_env=False,headers={"Authorization":"Bearer "+token})
+        try:
+            resp=self.client.get("/models")
+            resp.raise_for_status()
+            model=resp.json()["model"]
+            if model!=self.config.model:
+                raise ValueError("Eyes model differs from requested model")
+        except Exception:
+            self.shutdown()
+            raise
+
+    def detect(self,frame):
+        import httpx
+        a=np.ascontiguousarray(frame.data)
+        if a.ndim!=3 or a.shape[2]!=3 or a.dtype!=np.uint8 or a.nbytes>MAX_BYTES:
+            raise InferenceUnavailable("unsupported frame")
+        request_id=uuid.uuid4().hex
+        try:
+            r=self.client.post("/infer",content=a.tobytes(),headers={
+                "X-Request-ID":request_id,"X-Client-ID":self.client_id,
+                "X-Width":str(a.shape[1]),"X-Height":str(a.shape[0]),"Content-Type":"application/octet-stream"})
+            if r.status_code in (429,503,504):
+                raise InferenceUnavailable("Eyes busy or unavailable")
+            r.raise_for_status()
+            data=r.json()
+            if data["request_id"]!=request_id:
+                raise InferenceUnavailable("request mismatch")
+            return [Detection(tuple(x["box"]),int(x["class_id"]),str(x["class_name"]),float(x["confidence"]))
+                    for x in data["detections"]]
+        except (httpx.HTTPError,ValueError,KeyError,TypeError) as exc:
+            raise InferenceUnavailable("Eyes request failed") from exc
+
+    def shutdown(self):
+        if self.client:
+            self.client.close()
+            self.client=None

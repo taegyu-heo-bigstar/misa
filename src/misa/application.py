@@ -19,6 +19,7 @@ class MisaApplication:
         self.session_id = uuid4()
         self.error = None
         self.processed = 0
+        self.managed_fingerprint = None
         self.samples = deque(maxlen=1024)
 
     def stop(self):
@@ -58,9 +59,16 @@ class MisaApplication:
                 frame = self.frames.pop(timeout=0.2)
                 if frame is None:
                     continue
-                result = self.engine.execute(frame)
+                from .shared_inference import InferenceUnavailable
+                try:
+                    result = self.engine.execute(frame)
+                except InferenceUnavailable:
+                    continue
                 self.outputs.publish(result)
                 self.processed += 1
+                if self.managed_fingerprint:
+                    from .managed import publish_health
+                    publish_health(self.managed_fingerprint)
                 self.samples.append((time.monotonic() - frame.received_monotonic) * 1000)
                 now = time.monotonic()
                 if now - last_report >= 5:

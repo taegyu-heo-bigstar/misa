@@ -1,0 +1,48 @@
+# Standalone alternative: docker compose -f compose.yaml -f compose.watari.yaml --profile managed up ...
+services:
+  misa-misa:
+    build: .
+    init: true
+    profiles: [managed]
+    environment:
+      MISA_MANAGED_CONFIG: /managed-configs/${MISA_ID:-misa-01}.json
+      MISA_EYES_TOKEN: ${MISA_EYES_TOKEN:?required}
+      RINGO_RTSP_USER: ${RINGO_RTSP_USER:-}
+      RINGO_RTSP_PASSWORD: ${RINGO_RTSP_PASSWORD:-}
+    labels:
+      watari.managed: "true"
+      watari.service_id: ${MISA_ID:-misa-01}
+      watari.service_type: misa
+    restart: "no"
+    volumes:
+      - ${WATARI_CONFIG_DIR:?required}:/managed-configs:ro
+      - ./configs/default.yaml:/app/configs/default.yaml:ro
+      - misa-output:/app/output
+      - misa-models:/app/models
+    networks: [default,watari-media]
+    healthcheck:
+      test: ["CMD","python","-m","misa.managed"]
+      interval: 2s
+      timeout: 2s
+      retries: 5
+      start_period: 20s
+  shinigami-eyes:
+    build: .
+    entrypoint: ["uvicorn","misa.eyes:main","--factory","--host","0.0.0.0","--port","8000","--workers","1"]
+    profiles: [managed]
+    environment:
+      MISA_EYES_TOKEN: ${MISA_EYES_TOKEN:?required}
+    labels:
+      watari.managed: "true"
+      watari.service_id: ${EYES_ID:-eyes-01}
+      watari.service_type: eyes
+    restart: "no"
+    volumes:
+      - ./configs/default.yaml:/app/configs/default.yaml:ro
+      - misa-models:/app/models
+    networks:
+      watari-media:
+        aliases: ["${EYES_ID:-eyes-01}"]
+networks:
+  watari-media:
+    external: true

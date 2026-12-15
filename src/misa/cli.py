@@ -9,6 +9,7 @@ from .media import GStreamerInputAdapter, VideoOutputAdapter
 from .output import MetadataOutputAdapter, OutputRouter, ImageOutputAdapter, SQLiteOutputAdapter
 from .processing import ByteTrackAdapter, PipelineEngine
 from .providers import UltralyticsMisa
+from .shared_inference import RemoteDetectionMisa
 from .segmentation import YOLOSegMisa
 from .semantic import RemoteMisa, AsyncInferenceManager
 
@@ -22,13 +23,15 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
         config = load_config(args.config)
+        from .managed import apply_managed_config
+        config, fingerprint = apply_managed_config(config)
     except Exception as exc:
         logging.error("invalid configuration (%s); check config file", type(exc).__name__)
         return 2
     if args.command == "validate":
         print("configuration valid")
         return 0
-    provider = UltralyticsMisa(config.vision)
+    provider = RemoteDetectionMisa(config.vision) if config.vision.remote_url else UltralyticsMisa(config.vision)
     tracker = ByteTrackAdapter(config.vision.track_buffer) if config.vision.tracking else None
     segmenter = YOLOSegMisa(config.segmentation) if config.segmentation.enabled else None
     semantic = None
@@ -47,6 +50,7 @@ def main(argv=None):
     app = MisaApplication(GStreamerInputAdapter(config.input),
                           PipelineEngine(provider, tracker, segmenter, semantic),
                           OutputRouter(adapters, config.output.queue_size), config.frame_queue_size)
+    app.managed_fingerprint = fingerprint
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.stop())
     return app.run()

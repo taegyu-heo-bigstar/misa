@@ -14,6 +14,7 @@ dependencies = ["numpy>=1.26,<3", "pydantic>=2.7,<3", "PyYAML>=6,<7"]
 vision = ["ultralytics>=8.4,<9", "lap>=0.5.12,<1"]
 test = ["pytest>=8,<10"]
 api = ["httpx>=0.27,<1"]
+eyes = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "httpx>=0.27,<1"]
 
 [project.scripts]
 misa = "misa.cli:main"
