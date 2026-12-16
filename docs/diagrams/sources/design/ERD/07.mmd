@@ -1,0 +1,29 @@
+erDiagram
+    FRAME_RESULT ||--|| METADATA : "payload JSON"
+    METADATA ||--o{ DETECTION : detections
+    METADATA ||--o{ TRACK_OBSERVATION : tracks
+    FRAME_RESULT {
+        TEXT frame_id PK
+        TEXT session_id "unique pair 1"
+        INTEGER sequence_number "unique pair 2"
+        TEXT payload "JSON"
+    }
+    METADATA {
+        string schema_version
+        string coordinate_space
+        int width
+        int height
+        array segmentations
+        array analyses
+    }
+    DETECTION {
+        string detection_id
+        int class_id
+        float confidence
+        array box
+    }
+    TRACK_OBSERVATION {
+        string track_uid
+        int local_track_id
+        string detection_id "nullable"
+    }

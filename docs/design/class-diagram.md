@@ -1,6 +1,6 @@
 # MISA-CD — UML Class Diagram
 
-Version: 0.0.1 | Status: Design draft
+Version: 0.0.1 | 앞부분은 목표 설계다. 현재 실행 경로는 문서 하단과 [구현 현황](../IMPLEMENTATION.md)을 참고한다.
 
 ## 1. 전체 구조
 
@@ -56,3 +56,11 @@ MediaMTX는 외부 시스템이다. 실제 영상 출력에는 원본/처리된 
 Domain/Application은 외부 구현체에 직접 의존하지 않고, Adapter가 내부 포트를 구현한다. MisaApplication은 composition root. 관계 표기: 상속 <|--, 구현 <|.., 합성 *--, 집합 o--, 연관 -->, 의존 ..>. 설계는 실제 코드 역설계가 아니며 구체적인 시그니처와 생명주기는 구현 시 검증한다.
 
 [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/), [Mermaid](https://mermaid.js.org/syntax/classDiagram.html), [SDS](../architecture/SDS.md), [ERD](ERD.md).
+
+## 9. 실행 객체와 공유 추론 경계 · 구현
+
+![9. 실행 객체와 공유 추론 경계 · 구현](../diagrams/images/design/class-diagram/08.png)
+
+[Mermaid 원본](../diagrams/sources/design/class-diagram/08.mmd)
+
+[CLI](../../src/misa/cli.py)가 의존성을 조립한다. 점선은 별도 Eyes 프로세스로 가는 HTTP 요청이다. [PipelineEngine](../../src/misa/processing.py)은 추적 상태를 로컬에서 유지하고 [OutputRouter](../../src/misa/output.py)는 어댑터마다 작업자를 하나씩 생성한다.

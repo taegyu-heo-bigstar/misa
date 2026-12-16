@@ -1,7 +1,7 @@
 # MISA-ERD — Entity Relationship Diagram
 
 Version: 0.0.1 | Status: Logical design
-18개 논리 엔티티. MISA는 추론 제공자, SHINIGAMI_EYE는 모델이다. 실제 DB 테이블 생성은 별도 결정한다.
+18개 논리 엔티티. MISA는 추론 제공자, SHINIGAMI_EYE는 모델이다. 현재 SQLite 테이블은 8절에 별도로 기술한다.
 
 ## 1. 전체 관계
 ![1. 전체 관계](../diagrams/images/design/ERD/01.png)
@@ -39,6 +39,14 @@ Version: 0.0.1 | Status: Logical design
 - Optional FK: stage의 eye_id, 관측 detection_id, segmentation의 detection_id/track_uid, 요청 track_uid, artifact의 frame_id/track_uid, event의 track_uid.
 - 동일 세션 참조, 동일 pipeline 내 의존성, DAG 순환 금지, 박스 유효성, confidence 범위 0~1, 실행 인스턴스당 활성 세션 최대 1.
 - STREAM/PIPELINE/STAGE/DEPENDENCY/PROCESSING_MODULE/MISA/SHINIGAMI_EYE는 YAML 또는 코드로 관리 가능. FRAME/DETECTION/TRACK/OBSERVATION/SEGMENTATION은 기본 메모리. SESSION 기록 권장; 나머지는 선택적으로 SQLite. 대용량 데이터는 파일/미디어 참조.
-- UUID 및 실제 DB 스키마는 미확정.
+- 논리 모델 전체의 영속화는 미정이다.
 
 근거: [SRS](../requirements/SRS.md), [SDS](../architecture/SDS.md), [ByteTrack](https://github.com/FoundationVision/ByteTrack), [SQLite](https://www.sqlite.org/whentouse.html).
+
+## 8. 선택적 SQLite 저장과 JSON 구조 · 구현
+
+![8. 선택적 SQLite 저장과 JSON 구조 · 구현](../diagrams/images/design/ERD/07.png)
+
+[Mermaid 원본](../diagrams/sources/design/ERD/07.mmd)
+
+실제 테이블은 `frame_result` 하나다. 나머지는 [metadata()](../../src/misa/domain.py)의 JSON 내부 구조다. `(session_id, sequence_number)`가 복합 UNIQUE이며 프레임 ID와 함께 중복을 제한한다. [SQLiteOutputAdapter](../../src/misa/output.py)는 최초 저장 때 WAL과 스키마를 준비하고 INSERT OR REPLACE를 수행한다. 원본 BGR 바이트는 payload에 포함되지 않는다. 이미지 파일과 SQLite에 대한 자동 보존 기한은 구현되지 않았다.

@@ -10,11 +10,13 @@ python scripts/render-mermaid.py --check-links
 python scripts/render-mermaid.py --jobs 2
 ```
 
-[Workflow](../../.github/workflows/render-mermaid.yml) · [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli). Rendering failures prevent partial image updates. Extracted 23 diagrams.
+[Workflow](../../.github/workflows/render-mermaid.yml) · [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli).
 
-| Document | Diagrams |
+## 문서별 원본 (27개)
+
+| 문서 | 도식 수 |
 |---|---:|
-| [docs/architecture/SDS.md](../architecture/SDS.md) | 1 |
-| [docs/design/ERD.md](../design/ERD.md) | 6 |
-| [docs/design/class-diagram.md](../design/class-diagram.md) | 7 |
-| [docs/design/sequence-diagram.md](../design/sequence-diagram.md) | 9 |
+| [architecture/SDS.md](../architecture/SDS.md) | 1 |
+| [design/ERD.md](../design/ERD.md) | 7 |
+| [design/class-diagram.md](../design/class-diagram.md) | 8 |
+| [design/sequence-diagram.md](../design/sequence-diagram.md) | 11 |

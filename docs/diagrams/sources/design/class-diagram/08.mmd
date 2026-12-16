@@ -1,0 +1,45 @@
+classDiagram
+    class MisaApplication {
+        +run()
+        +stop()
+    }
+    class PipelineEngine {
+        +initialize()
+        +execute(frame)
+        +reset()
+        +shutdown()
+    }
+    class RemoteDetectionMisa {
+        +initialize()
+        +detect(frame)
+    }
+    class ByteTrackAdapter {
+        +update(frame, detections)
+        +reset()
+    }
+    class OutputRouter {
+        +publish(result)
+        +status()
+        +shutdown()
+    }
+    class OutputWorker {
+        +start()
+        +stop()
+    }
+    class EyesQueue {
+        +submit(client_id, frame)
+        +work()
+    }
+    MisaApplication --> GStreamerInputAdapter : source
+    MisaApplication *-- BoundedBuffer : frames
+    MisaApplication --> PipelineEngine : engine
+    PipelineEngine --> DetectionMisa : provider
+    DetectionMisa <|-- RemoteDetectionMisa
+    DetectionMisa <|-- UltralyticsMisa
+    PipelineEngine --> "0..1" ByteTrackAdapter : tracker
+    PipelineEngine --> "0..1" YOLOSegMisa : segmenter
+    PipelineEngine --> "0..1" AsyncInferenceManager : semantic
+    MisaApplication --> OutputRouter : outputs
+    OutputRouter *-- "1..*" OutputWorker : workers
+    RemoteDetectionMisa ..> EyesQueue : via HTTP infer
+    EyesQueue --> UltralyticsMisa : shared provider

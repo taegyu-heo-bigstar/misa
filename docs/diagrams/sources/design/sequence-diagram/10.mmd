@@ -1,0 +1,28 @@
+sequenceDiagram
+    actor O as 운영자
+    participant W as Watari Core
+    participant K as Kira Task Force
+    participant M as Misa
+    participant P as 주 출력 작업자
+    participant H as 상태 파일
+    O->>W: Misa와 입력 및 Eyes 선택
+    W->>K: 연결 적용 요청
+    K->>K: 이전 상태 보관 및 설정 교체
+    K->>M: 시작
+    M->>H: 이전 상태 제거
+    M->>M: 설정 검증 및 지문 계산
+    M->>P: 처리 결과 전달
+    alt 주 출력 publish 성공
+        P->>H: 지문과 시각 교체
+    else 보조 출력만 성공
+        Note over P,H: 상태를 갱신하지 않음
+    end
+    K->>M: Docker health 결과 확인
+    M->>H: 최근 10초 상태 조회
+    alt 검증 시간 내 지문 일치
+        K-->>W: APPLIED
+    else 시간 초과 또는 실패
+        K->>K: 중지 및 설정 복구 시도
+        K-->>W: 실패와 복구 결과
+    end
+    W-->>O: 적용 결과

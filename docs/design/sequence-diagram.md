@@ -1,6 +1,6 @@
 # MISA-SD — UML Sequence Diagram
 
-Version: 0.0.1 | Status: Design draft
+Version: 0.0.1 | 앞부분은 목표 설계다. 현재 실행 경로는 문서 하단과 [구현 현황](../IMPLEMENTATION.md)을 참고한다.
 Misa = 추론 제공자, ShinigamiEye = 모델 정의. 요구사항 참조는 재구성된 [SRS](../requirements/SRS.md)의 잠정 ID를 사용한다.
 
 ## SD-001 전체 실행 (P0)
@@ -54,7 +54,7 @@ FR-VID, FR-IMG, FR-DAT, FR-EVT, FR-STG.
 
 [Mermaid source](../diagrams/sources/design/sequence-diagram/07.mmd)
 
-## SD-008 입력 연결 복구 (P1)
+## SD-008 입력 연결 복구 (P1 · 미구현)
 FR-INP-REC, FR-RES.
 
 ![SD-008 입력 연결 복구 (P1)](../diagrams/images/design/sequence-diagram/08.png)
@@ -72,3 +72,19 @@ FR-CTL.
 실시간 경로와 장시간 추론 경로 분리, 선택적 출력/저장, 세션 및 프레임 연계, 제한된 큐와 재시도. 스레드 구성, 큐 크기, 메서드 시그니처와 종료 deadline은 미확정. 설계 모델이며 실제 실행 시험이 아니다.
 
 [OMG UML](https://www.omg.org/spec/UML/2.5.1/), [Mermaid](https://mermaid.js.org/syntax/sequenceDiagram.html), [GStreamer](https://gstreamer.freedesktop.org/documentation/application-development/), [MediaMTX](https://mediamtx.org/docs/kickoff/introduction), [Python asyncio](https://docs.python.org/3/library/asyncio.html), [Class Diagram](class-diagram.md).
+
+## SD-010 · 관리 연결 적용과 주 출력 확인
+
+![SD-010 · 관리 연결 적용과 주 출력 확인](../diagrams/images/design/sequence-diagram/10.png)
+
+[Mermaid 원본](../diagrams/sources/design/sequence-diagram/10.mmd)
+
+기본 확인 창은 25초다. [관리 설정](../../src/misa/managed.py)과 [출력 작업자](../../src/misa/output.py)의 확인 범위는 로컬 어댑터 수락까지다. 최종 재생은 [UI-03](UID.md)에서 확인한다.
+
+## SD-011 · 공유 Eyes와 요청 실패 격리
+
+![SD-011 · 공유 Eyes와 요청 실패 격리](../diagrams/images/design/sequence-diagram/11.png)
+
+[Mermaid 원본](../diagrams/sources/design/sequence-diagram/11.mmd)
+
+요청 ID 불일치나 통신 실패도 같은 폐기 경로를 따른다. 오류 프레임을 탐지 0건으로 바꾸지 않는다. [클라이언트](../../src/misa/shared_inference.py) · [서버](../../src/misa/eyes.py)
