@@ -1,11 +1,26 @@
 """Internal, authenticated detection provider; tracking remains per Misa."""
 import os
+import re
 import uuid
 import numpy as np
 from .domain import Detection,ShinigamiEye
 from .providers import DetectionMisa
+from ._product_version import ROLES
 
 MAX_BYTES=8*1024*1024
+
+def eyes_contract_state(info):
+    """Discovery is advisory. Only compare valid declarations from an Eyes service."""
+    if (not isinstance(info, dict) or type(info.get("schema_version")) is not int
+            or info["schema_version"] != 1 or info.get("project") != "misa"
+            or info.get("component") != "shinigami-eyes"):
+        return "UNKNOWN"
+    contracts = info.get("contracts")
+    version = contracts.get("misa.eyes-http") if isinstance(contracts, dict) else None
+    if not isinstance(version, str) or not re.fullmatch(r"[1-9][0-9]{0,5}", version):
+        return "UNKNOWN"
+    expected = ROLES["misa-misa"]["misa.eyes-http"]
+    return "DECLARED_MATCH" if version == expected else "DECLARED_MISMATCH"
 
 class InferenceUnavailable(RuntimeError):
     pass
@@ -44,11 +59,7 @@ class RemoteDetectionMisa(DetectionMisa):
             try:
                 v = self.client.get("/version")
                 if v.status_code == 200:
-                    info = v.json()
-                    if isinstance(info, dict) and info.get("project") == "misa" and info.get("component") == "shinigami-eyes":
-                        contracts = info.get("contracts")
-                        if isinstance(contracts, dict) and "misa.eyes-http" in contracts:
-                            self.remote_version_state = ("DECLARED_MATCH" if contracts["misa.eyes-http"] == "1" else "DECLARED_MISMATCH")
+                    self.remote_version_state = eyes_contract_state(v.json())
             except (httpx.HTTPError, ValueError):
                 pass
             if self.remote_version_state != "DECLARED_MATCH":

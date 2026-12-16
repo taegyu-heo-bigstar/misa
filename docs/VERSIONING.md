@@ -11,3 +11,5 @@ Both managed roles use the same local image name (override MISA_IMAGE per deploy
 `misa.eyes-http:1` is the existing authenticated inference/health/models/metrics contract.
 Ringo RTSP consumption declares `ringo.rtsp:1`. Named interface declarations are independent of product or model version and are not proof of compatibility.
 The Eyes healthcheck emits bounded, structured queue/model telemetry for Watari Docker inspect. No token, raw log, model path or added network is exposed. Unsupported model identifiers cause unknown health instead of leaking paths.
+
+The client compares Eyes declarations with the generated consumer contract. Unknown schemas, missing or malformed contract values and other component roles yield UNKNOWN. A valid different contract yields DECLARED_MISMATCH. Discovery remains advisory. Frame metadata schema versions and model versions are independent of VERSION.

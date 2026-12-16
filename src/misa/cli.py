@@ -57,8 +57,8 @@ def main(argv=None):
         adapters.append(SQLiteOutputAdapter(config.output.sqlite_path))
     app = MisaApplication(GStreamerInputAdapter(config.input),
                           PipelineEngine(provider, tracker, segmenter, semantic),
-                          OutputRouter(adapters, config.output.queue_size), config.frame_queue_size)
-    app.managed_fingerprint = fingerprint
+                          OutputRouter(adapters, config.output.queue_size, managed_fingerprint=fingerprint),
+                          config.frame_queue_size)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.stop())
     return app.run()

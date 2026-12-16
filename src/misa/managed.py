@@ -1,6 +1,7 @@
 """Opt-in Watari configuration and heartbeat. Standalone mode is unchanged."""
 import hashlib
 import json
+import logging
 import os
 import re
 import time
@@ -44,8 +45,19 @@ def apply_managed_config(config):
 
 def publish_health(fingerprint):
     tmp=MARKER.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"fingerprint":fingerprint,"at":time.time()}))
-    tmp.replace(MARKER)
+    try:
+        tmp.write_text(json.dumps({"fingerprint":fingerprint,"at":time.time()}))
+        tmp.replace(MARKER)
+    except OSError:
+        # A telemetry failure must not stop the output worker.
+        clear_health()
+        logging.getLogger(__name__).warning("managed health unavailable")
+
+def clear_health():
+    try:
+        MARKER.unlink(missing_ok=True)
+    except OSError:
+        logging.getLogger(__name__).warning("managed health marker cleanup failed")
 
 def health():
     try:

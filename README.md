@@ -2,6 +2,8 @@
 そして私がLの名前を見る。私はあなたの目になる。 With the Shinigami Eyes, Misa saw L's true name. If you are Kira, get yourself a misa. (A modular video processing engine with local and API-based inference.)
 
 
+[단일 PC 영상 분석 · Ringo 연동과 공유 Eyes](docs/SINGLE-HOST.ko.md)
+
 ## v0.0.1 — development preview
 
 Single-stream RTSP processing engine. See [design documents](docs/README.md) and [implementation status](docs/IMPLEMENTATION.md).
