@@ -1,2 +1,2 @@
 """misa video processing engine."""
-__version__ = "0.0.1"
+from ._product_version import VERSION as __version__

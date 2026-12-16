@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "project": "misa",
+  "image_component": null,
+  "component": "misa-cli",
+  "version": "0.0.1",
+  "revision": null,
+  "dirty": null,
+  "contracts": {
+    "misa.managed-config": "1",
+    "misa.eyes-http": "1",
+    "ringo.rtsp": "1"
+  }
+}

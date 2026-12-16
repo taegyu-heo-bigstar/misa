@@ -16,3 +16,5 @@ docker compose -f compose.yaml -f compose.watari.yaml --profile managed create m
 ```
 
 Managed connection schema: {"ringo_id":"ringo-01","video_url":null,"eyes_id":"eyes-01"} or external video_url with ringo_id null. Config is SHA-256 fingerprinted; the Docker healthcheck prints the fingerprint only after fresh processed frames. The 25s Watari verification window may be too short on slower hosts; warm services before connecting. All actual end-to-end video and model tests remain to be run.
+
+Version contract and inspection: [VERSIONING.md](VERSIONING.md).

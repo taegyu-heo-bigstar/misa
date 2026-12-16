@@ -2,6 +2,7 @@
 services:
   misa-misa:
     build: .
+    image: "${MISA_IMAGE:-misa-runtime:local}"
     init: true
     profiles: [managed]
     environment:
@@ -28,8 +29,15 @@ services:
       start_period: 20s
   shinigami-eyes:
     build: .
+    image: "${MISA_IMAGE:-misa-runtime:local}"
     entrypoint: ["uvicorn","misa.eyes:main","--factory","--host","0.0.0.0","--port","8000","--workers","1"]
     profiles: [managed]
+    healthcheck:
+      test: ["CMD","python","-m","misa.eyes_health"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
+      start_period: 60s
     environment:
       MISA_EYES_TOKEN: ${MISA_EYES_TOKEN:?required}
     labels:

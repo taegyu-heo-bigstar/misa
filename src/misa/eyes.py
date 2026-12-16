@@ -12,6 +12,7 @@ from uuid import uuid4
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from .config import load_config
+from .version import VERSION, metadata
 from .domain import Frame
 from .providers import UltralyticsMisa
 from .shared_inference import MAX_BYTES
@@ -81,10 +82,14 @@ def create_app(provider,model,token,capacity=16):
             yield
         finally:
             await asyncio.to_thread(q.close)
-    app=FastAPI(title="Shinigami Eyes",lifespan=lifespan)
+    app=FastAPI(title="Shinigami Eyes",version=VERSION,lifespan=lifespan)
     def auth(request):
         if not hmac.compare_digest(request.headers.get("authorization",""),"Bearer "+token):
             raise HTTPException(403,"forbidden")
+    @app.get("/version")
+    def version(request:Request):
+        auth(request)
+        return metadata("shinigami-eyes")
     @app.get("/health")
     def health():
         return {"status":"ok" if q.worker.is_alive() else "unavailable"}

@@ -38,6 +38,21 @@ class RemoteDetectionMisa(DetectionMisa):
             model=resp.json()["model"]
             if model!=self.config.model:
                 raise ValueError("Eyes model differs from requested model")
+            # Additive discovery: legacy Eyes/timeout does not disable valid inference.
+            import logging
+            self.remote_version_state = "UNKNOWN"
+            try:
+                v = self.client.get("/version")
+                if v.status_code == 200:
+                    info = v.json()
+                    if isinstance(info, dict) and info.get("project") == "misa" and info.get("component") == "shinigami-eyes":
+                        contracts = info.get("contracts")
+                        if isinstance(contracts, dict) and "misa.eyes-http" in contracts:
+                            self.remote_version_state = ("DECLARED_MATCH" if contracts["misa.eyes-http"] == "1" else "DECLARED_MISMATCH")
+            except (httpx.HTTPError, ValueError):
+                pass
+            if self.remote_version_state != "DECLARED_MATCH":
+                logging.getLogger(__name__).warning("Eyes version contract: %s", self.remote_version_state)
         except Exception:
             self.shutdown()
             raise

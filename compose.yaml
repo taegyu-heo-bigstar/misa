@@ -7,6 +7,7 @@ services:
       MTX_RTSPTRANSPORTS: tcp
   misa:
     build: .
+    image: "${MISA_IMAGE:-misa-runtime:local}"
     init: true
     depends_on:
       - mediamtx

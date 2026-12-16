@@ -1,0 +1,19 @@
+name: Image version contract
+on:
+  push:
+    branches: [dev, main]
+    paths: ['VERSION','Dockerfile','pyproject.toml','src/**','contracts/**','scripts/**','.github/workflows/version-image.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sync-version.py
+      - run: docker build --build-arg VCS_REVISION="$GITHUB_SHA" --build-arg VCS_DIRTY=false -t misa-version:ci .
+      - run: docker run --rm misa-version:ci version --json > /tmp/version.json
+      - run: docker image inspect misa-version:ci --format '{{json .Config.Labels}}' > /tmp/version-labels.json
+      - run: python3 scripts/check-image-version.py /tmp/version.json /tmp/version-labels.json

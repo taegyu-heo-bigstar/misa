@@ -56,3 +56,5 @@ Remote semantic analysis is off by default. Enable only with `semantic.enabled: 
 ### License
 
 AGPL-3.0. See [LICENSE](LICENSE) and [third-party notes](THIRD_PARTY_NOTICES.md). This is a development preview; see the implementation status before deployment.
+
+See [version management](docs/VERSIONING.md).

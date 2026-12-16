@@ -3,23 +3,23 @@ import argparse
 import logging
 import signal
 from . import __version__
-from .application import MisaApplication
-from .config import load_config
-from .media import GStreamerInputAdapter, VideoOutputAdapter
-from .output import MetadataOutputAdapter, OutputRouter, ImageOutputAdapter, SQLiteOutputAdapter
-from .processing import ByteTrackAdapter, PipelineEngine
-from .providers import UltralyticsMisa
-from .shared_inference import RemoteDetectionMisa
-from .segmentation import YOLOSegMisa
-from .semantic import RemoteMisa, AsyncInferenceManager
+from .version import metadata
+import json
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="misa")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("command", choices=["validate", "run"])
+    parser.add_argument("command", choices=["validate", "run", "version"])
     parser.add_argument("-c", "--config", default="configs/default.yaml")
+    parser.add_argument("--json", action="store_true", help="structured version output")
     args = parser.parse_args(argv)
+    if args.command == "version":
+        print(json.dumps(metadata("misa-cli"),sort_keys=True) if args.json else __version__)
+        return 0
+    if args.json:
+        parser.error("--json requires version")
+    from .config import load_config
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
         config = load_config(args.config)
@@ -31,6 +31,14 @@ def main(argv=None):
     if args.command == "validate":
         print("configuration valid")
         return 0
+    from .application import MisaApplication
+    from .media import GStreamerInputAdapter, VideoOutputAdapter
+    from .output import MetadataOutputAdapter, OutputRouter, ImageOutputAdapter, SQLiteOutputAdapter
+    from .processing import ByteTrackAdapter, PipelineEngine
+    from .providers import UltralyticsMisa
+    from .shared_inference import RemoteDetectionMisa
+    from .segmentation import YOLOSegMisa
+    from .semantic import RemoteMisa, AsyncInferenceManager
     provider = RemoteDetectionMisa(config.vision) if config.vision.remote_url else UltralyticsMisa(config.vision)
     tracker = ByteTrackAdapter(config.vision.track_buffer) if config.vision.tracking else None
     segmenter = YOLOSegMisa(config.segmentation) if config.segmentation.enabled else None
