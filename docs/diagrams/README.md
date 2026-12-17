@@ -12,11 +12,12 @@ python scripts/render-mermaid.py --jobs 2
 
 [Workflow](../../.github/workflows/render-mermaid.yml) · [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli).
 
-## 문서별 원본 (27개)
+## 문서별 원본 (28개)
 
 | 문서 | 도식 수 |
 |---|---:|
 | [architecture/SDS.md](../architecture/SDS.md) | 1 |
 | [design/ERD.md](../design/ERD.md) | 7 |
+| [design/UID.md](../design/UID.md) | 1 |
 | [design/class-diagram.md](../design/class-diagram.md) | 8 |
 | [design/sequence-diagram.md](../design/sequence-diagram.md) | 11 |

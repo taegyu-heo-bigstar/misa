@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="title desc" lang="ko" font-family="'Noto Sans CJK KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<title id="title">Misa · 객체 상세 · 고정 프레임</title>
+<desc id="desc">고정한 분석 프레임의 객체를 선택해 원본 좌표와 세션 내 추적 ID를 대조한다.</desc>
+<rect x="0" y="0" width="1280" height="800" rx="0" fill="#0c111b" stroke="none"/>
+<rect x="0" y="0" width="1280" height="70" rx="0" fill="#111824" stroke="none"/>
+<path d="M0 70H1280" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M38 35Q56 12 76 35Q56 58 38 35Z" stroke="#56e1ca" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="57" cy="35" r="7" fill="#56e1ca"/>
+<text x="87" y="44" font-size="26" fill="#f5f8fc" font-weight="700" text-anchor="start">Misa</text>
+<text x="208" y="41" font-size="16" fill="#adbed3" font-weight="700" text-anchor="start">새 분석</text>
+<text x="324" y="41" font-size="16" fill="#56e1ca" font-weight="700" text-anchor="start">모니터</text>
+<rect x="324" y="67" width="54" height="3" rx="1" fill="#56e1ca" stroke="none"/>
+<text x="450" y="41" font-size="16" fill="#adbed3" font-weight="700" text-anchor="start">결과 보관함</text>
+<circle cx="1010" cy="35" r="4" fill="#56e1ca"/>
+<text x="1023" y="41" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">로컬 엔진 연결됨</text>
+<rect x="1160" y="20" width="82" height="30" rx="15" fill="#282c47" stroke="none"/>
+<text x="1201" y="40" font-size="14" fill="#b7bfff" font-weight="700" text-anchor="middle">독립 모드</text>
+<text x="40" y="128" font-size="30" fill="#f5f8fc" font-weight="700" text-anchor="start">객체 상세</text>
+<rect x="245" y="101" width="112" height="30" rx="15" fill="#123936" stroke="none"/>
+<text x="301" y="121" font-size="14" fill="#56e1ca" font-weight="700" text-anchor="middle">고정 프레임</text>
+<text x="382" y="122" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">a41c    /    #8,640    /    00:04:48</text>
+<rect x="1034" y="94" width="206" height="44" rx="8" fill="#151e2c" stroke="#425269"/>
+<text x="1137" y="121" font-size="15" fill="#f5f8fc" font-weight="700" text-anchor="middle">모니터로 돌아가기</text>
+<rect x="40" y="164" width="760" height="590" rx="10" fill="#151e2c" stroke="none"/>
+<rect x="820" y="164" width="420" height="590" rx="10" fill="#151e2c" stroke="none"/>
+<text x="64" y="211" font-size="19" fill="#f5f8fc" font-weight="700" text-anchor="start">분석 영상</text>
+<rect x="621" y="188" width="154" height="30" rx="15" fill="#3a3024" stroke="none"/>
+<text x="698" y="208" font-size="14" fill="#ffd083" font-weight="700" text-anchor="middle">백그라운드 분석 중</text>
+<svg x="64" y="238" width="712" height="400.5" viewBox="0 0 576 324">
+<rect x="0" y="0" width="576" height="324" rx="0" fill="#98aeb5" stroke="none"/>
+<path d="M0 0H576L354 88H221Z" stroke="none" stroke-width="0" fill="#bbc8c8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 0L222 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M96 0L244 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M192 0L266 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M288 0L288 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M384 0L310 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M480 0L332 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M576 0L354 88" stroke="#81959e" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 324V260L221 184H354L576 260V324Z" stroke="none" stroke-width="0" fill="#9aa6ab" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-72 324L225 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M48 324L245 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M168 324L265 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M288 324L285 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M408 324L305 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M528 324L325 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M648 324L345 184" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 193H576" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 209H576" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 233H576" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 269H576" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 316H576" stroke="#7d8d95" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="219" y="85" width="138" height="100" rx="0" fill="#638091" stroke="none"/>
+<rect x="230" y="98" width="116" height="86" rx="0" fill="#d5e3df" stroke="none"/>
+<g transform="translate(0 0) scale(1 1)">
+<path d="M0 6L220 89V184L0 258Z" stroke="none" stroke-width="0" fill="#d6e5e6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 146L220 144V184L0 258Z" stroke="none" stroke-width="0" fill="#829da3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 123L220 140M0 209L220 166" stroke="#506677" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 13.6V251.2" stroke="#496171" stroke-width="12" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M96 42.480000000000004V225.36" stroke="#496171" stroke-width="12" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M150 63V207" stroke="#496171" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M185 76.3V195.1" stroke="#496171" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M210 85.8V186.6" stroke="#496171" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 8L220 90M0 260L220 184" stroke="#3c5362" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(288 0) scale(1 1)">
+<rect x="-3" y="96" width="6" height="89" rx="0" fill="#456071" stroke="none"/>
+<rect x="-58" y="131" width="116" height="5" rx="0" fill="#456071" stroke="none"/>
+</g>
+<g transform="translate(576 0) scale(-1 1)">
+<path d="M0 6L220 89V184L0 258Z" stroke="none" stroke-width="0" fill="#d6e5e6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 146L220 144V184L0 258Z" stroke="none" stroke-width="0" fill="#829da3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 123L220 140M0 209L220 166" stroke="#506677" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 13.6V251.2" stroke="#496171" stroke-width="12" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M96 42.480000000000004V225.36" stroke="#496171" stroke-width="12" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M150 63V207" stroke="#496171" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M185 76.3V195.1" stroke="#496171" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M210 85.8V186.6" stroke="#496171" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 8L220 90M0 260L220 184" stroke="#3c5362" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<rect x="253" y="71" width="70" height="24" rx="2" fill="#294558" stroke="none"/>
+<path d="M266 83h17m-6 -5 6 5-6 5M296 80h15M296 86h9" stroke="#d3dfde" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M452 198l89 14v25l-89-19Z" stroke="none" stroke-width="0" fill="#694e45" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M452 218l89 19-23 8-89-23Z" stroke="none" stroke-width="0" fill="#b0896b" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M438 226v17m79 3v21m22-28v18" stroke="#344554" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(358 105) scale(0.72)">
+<ellipse cx="4" cy="144" rx="40" ry="6" fill="#4b606d" opacity=".6"/>
+<path d="M-10 71L-9 106L-19 138M9 70L11 102L23 138" stroke="#28364a" stroke-width="14" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-19 141h-7M23 141h9" stroke="#192533" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-15 37L-26 63L-29 82M15 37L26 62L29 79" stroke="#305870" stroke-width="11" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-19 35Q0 18 19 35L22 82H-21Z" stroke="none" stroke-width="0" fill="#305870" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="15" r="13" fill="#a76e50"/>
+<path d="M-13 18Q-17-4 2 0Q16 2 13 13L0 9Z" stroke="none" stroke-width="0" fill="#252c37" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="-39" y="-5" width="79" height="156" rx="1" fill="none" stroke="#5affcb"/>
+<rect x="-40" y="-30" width="145" height="25" rx="2" fill="#072727" stroke="none"/>
+<text x="-34" y="-12" font-size="15" fill="#83ffdc" font-weight="700" text-anchor="start">#12  person  0.91</text>
+</g>
+<g transform="translate(169 100) scale(1.1)">
+<ellipse cx="4" cy="144" rx="40" ry="6" fill="#4b606d" opacity=".6"/>
+<path d="M-10 71L-9 106L-19 138M9 70L11 102L23 138" stroke="#28364a" stroke-width="14" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-19 141h-7M23 141h9" stroke="#192533" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-15 37L-26 63L-29 82M15 37L26 62L29 79" stroke="#a85235" stroke-width="11" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-19 35Q0 18 19 35L22 82H-21Z" stroke="none" stroke-width="0" fill="#a85235" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="0" cy="15" r="13" fill="#a76e50"/>
+<path d="M-13 18Q-17-4 2 0Q16 2 13 13L0 9Z" stroke="none" stroke-width="0" fill="#252c37" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="-41" y="-7" width="83" height="160" rx="2" fill="none" stroke="#f5f8fc"/>
+<rect x="-39" y="-5" width="79" height="156" rx="1" fill="none" stroke="#5affcb"/>
+<rect x="-40" y="-30" width="145" height="25" rx="2" fill="#072727" stroke="none"/>
+<text x="-34" y="-12" font-size="15" fill="#83ffdc" font-weight="700" text-anchor="start">#7  person  0.96</text>
+</g>
+</svg>
+<text x="64" y="683" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">원본 크기   1920 × 1080 px</text>
+<text x="64" y="722" font-size="16" fill="#ffd083" font-weight="400" text-anchor="start">화면을 고정한 동안에도 분석과 파일 저장은 계속됩니다.</text>
+<text x="844" y="212" font-size="20" fill="#f5f8fc" font-weight="700" text-anchor="start">탐지 객체  2</text>
+<text x="844" y="263" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">추적 ID</text>
+<text x="962" y="263" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">분류</text>
+<text x="1208" y="263" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">신뢰도</text>
+<rect x="837" y="276" width="385" height="48" rx="7" fill="#123936" stroke="#56e1ca"/>
+<text x="850" y="307" font-size="17" fill="#56e1ca" font-weight="700" text-anchor="start">#7</text>
+<text x="962" y="307" font-size="17" fill="#f5f8fc" font-weight="400" text-anchor="start">person</text>
+<text x="1208" y="307" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="end">0.96</text>
+<text x="850" y="363" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">#12</text>
+<text x="962" y="363" font-size="17" fill="#f5f8fc" font-weight="400" text-anchor="start">person</text>
+<text x="1208" y="363" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="end">0.91</text>
+<path d="M844 400H1216" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="844" y="449" font-size="19" fill="#f5f8fc" font-weight="700" text-anchor="start">선택한 객체  #7</text>
+<text x="844" y="500" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">왼쪽 위 (x₁, y₁)</text>
+<text x="1210" y="500" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="end">420, 315</text>
+<text x="844" y="545" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">오른쪽 아래 (x₂, y₂)</text>
+<text x="1210" y="545" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="end">710, 887</text>
+<text x="844" y="590" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">객체 분리</text>
+<text x="1210" y="590" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="end">꺼짐</text>
+<text x="844" y="635" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">의미 분석</text>
+<text x="1210" y="635" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="end">꺼짐</text>
+<text x="844" y="699" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">추적 ID는 현재 세션에서만 유효합니다.</text>
+</svg>

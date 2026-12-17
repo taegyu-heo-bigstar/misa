@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="title desc" lang="ko" font-family="'Noto Sans CJK KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<title id="title">Misa · 결과 보관함 · 부분 성공</title>
+<desc id="desc">작업별로 재생 가능한 파일과 실패한 출력을 구별하고 완료된 파일만 내려받는다.</desc>
+<rect x="0" y="0" width="1280" height="800" rx="0" fill="#0c111b" stroke="none"/>
+<rect x="0" y="0" width="1280" height="70" rx="0" fill="#111824" stroke="none"/>
+<path d="M0 70H1280" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M38 35Q56 12 76 35Q56 58 38 35Z" stroke="#56e1ca" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="57" cy="35" r="7" fill="#56e1ca"/>
+<text x="87" y="44" font-size="26" fill="#f5f8fc" font-weight="700" text-anchor="start">Misa</text>
+<text x="208" y="41" font-size="16" fill="#adbed3" font-weight="700" text-anchor="start">새 분석</text>
+<text x="324" y="41" font-size="16" fill="#adbed3" font-weight="700" text-anchor="start">모니터</text>
+<text x="450" y="41" font-size="16" fill="#56e1ca" font-weight="700" text-anchor="start">결과 보관함</text>
+<rect x="450" y="67" width="84" height="3" rx="1" fill="#56e1ca" stroke="none"/>
+<circle cx="1010" cy="35" r="4" fill="#56e1ca"/>
+<text x="1023" y="41" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">로컬 엔진 연결됨</text>
+<rect x="1160" y="20" width="82" height="30" rx="15" fill="#282c47" stroke="none"/>
+<text x="1201" y="40" font-size="14" fill="#b7bfff" font-weight="700" text-anchor="middle">독립 모드</text>
+<text x="40" y="128" font-size="30" fill="#f5f8fc" font-weight="700" text-anchor="start">결과 보관함</text>
+<rect x="245" y="101" width="112" height="30" rx="15" fill="#123936" stroke="none"/>
+<text x="301" y="121" font-size="14" fill="#56e1ca" font-weight="700" text-anchor="middle">부분 성공</text>
+<rect x="1078" y="94" width="162" height="44" rx="8" fill="#56e1ca" stroke="none"/>
+<text x="1159" y="121" font-size="15" fill="#072727" font-weight="700" text-anchor="middle">새 분석</text>
+<rect x="40" y="164" width="340" height="590" rx="10" fill="#151e2c" stroke="none"/>
+<rect x="400" y="164" width="840" height="590" rx="10" fill="#151e2c" stroke="none"/>
+<text x="65" y="218" font-size="20" fill="#f5f8fc" font-weight="700" text-anchor="start">최근 작업</text>
+<rect x="56" y="245" width="308" height="112" rx="8" fill="#123936" stroke="#56e1ca"/>
+<text x="73" y="283" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="start">input</text>
+<text x="73" y="326" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">b203</text>
+<rect x="246" y="303" width="99" height="30" rx="15" fill="#3a3024" stroke="none"/>
+<text x="295.5" y="323" font-size="14" fill="#ffd083" font-weight="700" text-anchor="middle">부분 성공</text>
+<rect x="56" y="370" width="308" height="112" rx="8" fill="#0d1521" stroke="#2b394b"/>
+<text x="73" y="408" font-size="18" fill="#f5f8fc" font-weight="700" text-anchor="start">station-east.mp4</text>
+<text x="73" y="451" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">a41c</text>
+<rect x="246" y="428" width="99" height="30" rx="15" fill="#123936" stroke="none"/>
+<text x="295.5" y="448" font-size="14" fill="#56e1ca" font-weight="700" text-anchor="middle">완료</text>
+<text x="428" y="218" font-size="21" fill="#f5f8fc" font-weight="700" text-anchor="start">input    /    b203</text>
+<text x="1210" y="217" font-size="16" fill="#adbed3" font-weight="400" text-anchor="end">실시간 스트림   ·   00:05:21</text>
+<text x="428" y="263" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">로컬 출력   /   input_b203/</text>
+<rect x="428" y="292" width="784" height="69" rx="8" fill="#382e22" stroke="none"/>
+<text x="447" y="334" font-size="16" fill="#ffd083" font-weight="700" text-anchor="start">영상 마무리에 실패했습니다. 완료된 분석 데이터는 내려받을 수 있습니다.</text>
+<text x="430" y="414" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">출력 파일</text>
+<text x="734" y="414" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">상태</text>
+<text x="900" y="414" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">크기</text>
+<text x="1071" y="414" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">작업</text>
+<path d="M428 435H1212" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="430" y="483" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">processed.mp4.part</text>
+<text x="734" y="483" font-size="16" fill="#ffd083" font-weight="700" text-anchor="start">마무리 실패</text>
+<text x="900" y="483" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">91.2 MB</text>
+<rect x="1068" y="455" width="142" height="44" rx="8" fill="#151e2c" stroke="#425269"/>
+<text x="1139" y="482" font-size="15" fill="#f5f8fc" font-weight="700" text-anchor="middle">오류 보기</text>
+<path d="M428 525H1212" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="430" y="573" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">metadata.jsonl</text>
+<text x="734" y="573" font-size="16" fill="#56e1ca" font-weight="700" text-anchor="start">완료</text>
+<text x="900" y="573" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">8.4 MB</text>
+<rect x="1068" y="545" width="142" height="44" rx="8" fill="#123936" stroke="#56e1ca"/>
+<text x="1139" y="572" font-size="15" fill="#56e1ca" font-weight="700" text-anchor="middle">내려받기</text>
+<path d="M428 615H1212" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="428" y="659" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">라이브 구간은 소급해 복구할 수 없습니다.</text>
+<rect x="428" y="682" width="221" height="44" rx="8" fill="#151e2c" stroke="#425269"/>
+<text x="538.5" y="709" font-size="15" fill="#f5f8fc" font-weight="700" text-anchor="middle">설정 복사 후 새 분석</text>
+</svg>

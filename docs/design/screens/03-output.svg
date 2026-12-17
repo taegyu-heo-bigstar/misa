@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="title desc" lang="ko" font-family="'Noto Sans CJK KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif">
+<title id="title">Misa · 출력 설정 · 영상 파일</title>
+<desc id="desc">분석 영상 파일, 송출, 메타데이터, 이미지, 데이터베이스를 각각 선택하고 저장 위치를 검사한다.</desc>
+<rect x="0" y="0" width="1280" height="800" rx="0" fill="#0c111b" stroke="none"/>
+<rect x="0" y="0" width="1280" height="70" rx="0" fill="#111824" stroke="none"/>
+<path d="M0 70H1280" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M38 35Q56 12 76 35Q56 58 38 35Z" stroke="#56e1ca" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="57" cy="35" r="7" fill="#56e1ca"/>
+<text x="87" y="44" font-size="26" fill="#f5f8fc" font-weight="700" text-anchor="start">Misa</text>
+<text x="208" y="41" font-size="16" fill="#56e1ca" font-weight="700" text-anchor="start">새 분석</text>
+<rect x="208" y="67" width="54" height="3" rx="1" fill="#56e1ca" stroke="none"/>
+<text x="324" y="41" font-size="16" fill="#adbed3" font-weight="700" text-anchor="start">모니터</text>
+<text x="450" y="41" font-size="16" fill="#adbed3" font-weight="700" text-anchor="start">결과 보관함</text>
+<circle cx="1010" cy="35" r="4" fill="#56e1ca"/>
+<text x="1023" y="41" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">로컬 엔진 연결됨</text>
+<rect x="1160" y="20" width="82" height="30" rx="15" fill="#282c47" stroke="none"/>
+<text x="1201" y="40" font-size="14" fill="#b7bfff" font-weight="700" text-anchor="middle">독립 모드</text>
+<text x="40" y="128" font-size="30" fill="#f5f8fc" font-weight="700" text-anchor="start">출력 설정</text>
+<rect x="245" y="101" width="112" height="30" rx="15" fill="#123936" stroke="none"/>
+<text x="301" y="121" font-size="14" fill="#56e1ca" font-weight="700" text-anchor="middle">영상 파일</text>
+<circle cx="730" cy="116" r="15" fill="#56e1ca"/>
+<text x="730" y="121" font-size="15" fill="#072727" font-weight="700" text-anchor="middle">1</text>
+<text x="756" y="122" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="start">입력 선택</text>
+<path d="M837 116h36" stroke="#2b394b" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="906" cy="116" r="15" fill="#56e1ca"/>
+<text x="906" y="121" font-size="15" fill="#072727" font-weight="700" text-anchor="middle">2</text>
+<text x="932" y="122" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="start">분석 설정</text>
+<path d="M1013 116h36" stroke="#2b394b" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="1082" cy="116" r="15" fill="#56e1ca"/>
+<text x="1082" y="121" font-size="15" fill="#072727" font-weight="700" text-anchor="middle">3</text>
+<text x="1108" y="122" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="start">출력 설정</text>
+<rect x="40" y="164" width="642" height="519" rx="10" fill="#151e2c" stroke="none"/>
+<rect x="702" y="164" width="538" height="519" rx="10" fill="#151e2c" stroke="none"/>
+<text x="68" y="215" font-size="20" fill="#f5f8fc" font-weight="700" text-anchor="start">출력 항목</text>
+<text x="652" y="215" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">여러 개 선택 가능</text>
+<path d="M68 236H654" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="68" y="260" width="20" height="20" rx="5" fill="#56e1ca" stroke="none"/>
+<path d="M73 270l4 4 7-8" stroke="#072727" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="106" y="277" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">분석 영상 파일</text>
+<text x="653" y="277" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">MP4  ·  H.264  ·  무음</text>
+<path d="M68 309H654" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="68" y="333" width="20" height="20" rx="5" fill="#56e1ca" stroke="none"/>
+<path d="M73 343l4 4 7-8" stroke="#072727" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="106" y="350" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">프레임별 분석 결과</text>
+<text x="653" y="350" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">JSONL</text>
+<path d="M68 382H654" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="68" y="406" width="20" height="20" rx="5" fill="#0d1521" stroke="#667993"/>
+<text x="106" y="423" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">이미지와 객체 크롭</text>
+<text x="653" y="423" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">JPEG  /  PNG</text>
+<path d="M68 455H654" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="68" y="479" width="20" height="20" rx="5" fill="#0d1521" stroke="#667993"/>
+<text x="106" y="496" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">분석 데이터베이스</text>
+<text x="653" y="496" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">SQLite</text>
+<path d="M68 528H654" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="68" y="552" width="20" height="20" rx="5" fill="#0d1521" stroke="#667993"/>
+<text x="106" y="569" font-size="17" fill="#f5f8fc" font-weight="700" text-anchor="start">실시간 송출</text>
+<text x="653" y="569" font-size="15" fill="#adbed3" font-weight="400" text-anchor="end">RTSP</text>
+<text x="68" y="646" font-size="15" fill="#56e1ca" font-weight="400" text-anchor="start">영상에 포함할 표시     탐지 상자  ·  분류명  ·  신뢰도  ·  추적 ID</text>
+<text x="730" y="215" font-size="20" fill="#f5f8fc" font-weight="700" text-anchor="start">저장 위치</text>
+<rect x="1106" y="191" width="106" height="30" rx="15" fill="#123936" stroke="none"/>
+<text x="1159" y="211" font-size="14" fill="#56e1ca" font-weight="700" text-anchor="middle">쓰기 가능</text>
+<text x="730" y="266" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">엔진 저장소</text>
+<rect x="730" y="281" width="482" height="46" rx="7" fill="#0d1521" stroke="#3b4d64"/>
+<text x="745" y="310" font-size="16" fill="#f5f8fc" font-weight="400" text-anchor="start">로컬 출력  /  output</text>
+<path d="M1182 301l6 6 6-6" stroke="#adbed3" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730" y="371" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">작업 이름</text>
+<rect x="730" y="386" width="482" height="46" rx="7" fill="#0d1521" stroke="#3b4d64"/>
+<text x="745" y="415" font-size="16" fill="#f5f8fc" font-weight="400" text-anchor="start">station-east</text>
+<text x="730" y="471" font-size="16" fill="#f5f8fc" font-weight="700" text-anchor="start">새 폴더   station-east_a41c/</text>
+<text x="750" y="512" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">processed.mp4</text>
+<text x="750" y="547" font-size="16" fill="#adbed3" font-weight="400" text-anchor="start">metadata.jsonl</text>
+<path d="M730 578H1212" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="730" y="615" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">남은 공간</text>
+<text x="1212" y="615" font-size="16" fill="#56e1ca" font-weight="700" text-anchor="end">86.3 GB</text>
+<text x="730" y="653" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">저장 완료 후 결과 보관함에서 내려받을 수 있습니다.</text>
+<path d="M40 711H1240" stroke="#2b394b" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="40" y="764" font-size="15" fill="#adbed3" font-weight="400" text-anchor="start">station-east.mp4    /    탐지 + 추적    /    출력 2개</text>
+<rect x="885" y="731" width="123" height="44" rx="8" fill="#151e2c" stroke="#425269"/>
+<text x="946.5" y="758" font-size="15" fill="#f5f8fc" font-weight="700" text-anchor="middle">이전</text>
+<rect x="1024" y="731" width="216" height="44" rx="8" fill="#56e1ca" stroke="none"/>
+<text x="1132" y="758" font-size="15" fill="#072727" font-weight="700" text-anchor="middle">분석 시작</text>
+</svg>

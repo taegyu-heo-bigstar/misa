@@ -6,7 +6,7 @@
 |---|---|
 | 설치와 실행 모드 결정 | [빠른 시작](../README.md) · [단일 PC 구성](SINGLE-HOST.ko.md) · [Watari 연동](WATARI-INTEGRATION.md) |
 | 구현 범위와 인수 시험 | [기능 정의서](requirements/FDS.md) · [SRS](requirements/SRS.md) · [구현 현황](IMPLEMENTATION.md) |
-| 조작과 장애 확인 | [화면 정의서](design/UID.md) · [버전 계약](VERSIONING.md) |
+| 자체 GUI 설계와 현재 조작 | [화면 정의서 · 스트림과 영상 파일 입력, 분석, 결과 저장, CLI](design/UID.md) · [버전 계약](VERSIONING.md) |
 | 설계와 구현 비교 | [SDS](architecture/SDS.md) · [기술 선정](architecture/TER.md) · [ERD](design/ERD.md) |
 | 호출 흐름과 클래스 확인 | [시퀀스](design/sequence-diagram.md) · [클래스](design/class-diagram.md) · [Mermaid 원본 목록](diagrams/README.md) |
 

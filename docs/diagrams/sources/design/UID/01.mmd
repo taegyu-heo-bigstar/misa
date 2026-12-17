@@ -1,0 +1,20 @@
+flowchart TD
+    A["새 분석"] --> B{"GUI-01 · 입력 하나 선택"}
+    B --> S["01A · 실시간 스트림<br/>연결 및 첫 프레임 검사"]
+    B --> F["01B · 영상 파일<br/>복사 및 디코딩 검사"]
+    S --> C["GUI-02 · 분석 설정"]
+    F --> C
+    C --> D["GUI-03 · 출력 설정<br/>저장 위치와 송출 검사"]
+    D -->|분석 시작| E{"GUI-04 · 모니터"}
+    E --> L["04A · 라이브<br/>미리보기만 정지 가능"]
+    E --> V["04B · 파일<br/>일시정지 및 재개"]
+    L <-->|고정 프레임| O["GUI-05 · 객체 상세"]
+    V <-->|고정 프레임| O
+    L -->|종료 또는 연결 끊김| P["출력별 마무리"]
+    V -->|끝 도달, 중단 또는 오류| P
+    P --> R["GUI-06 · 결과 보관함<br/>상태 확인 및 내려받기"]
+    R -->|설정 복사 후 새 분석| B
+    classDef main fill:#e3f9f3,stroke:#168171,color:#12382e
+    classDef read fill:#eef2ff,stroke:#5264a4,color:#23325c
+    class C,D,P,R main
+    class S,F,L,V,O read
