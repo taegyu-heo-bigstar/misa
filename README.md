@@ -2,13 +2,28 @@
 そして私がLの名前を見る。私はあなたの目になる。 With the Shinigami Eyes, Misa saw L's true name. If you are Kira, get yourself a misa. (A modular video processing engine with local and API-based inference.)
 
 
-[단일 PC 영상 분석 · Ringo 연동과 공유 Eyes](docs/SINGLE-HOST.ko.md) · [Misa GUI 설계안과 CLI 화면 정의](docs/design/UID.md) · [설계 문서와 다이어그램](docs/README.md)
+[단일 PC 영상 분석 · Ringo 연동과 공유 Eyes](docs/SINGLE-HOST.ko.md) · [Misa GUI와 CLI 화면 정의](docs/design/UID.md) · [설계 문서와 다이어그램](docs/README.md)
 
 ## v0.0.1 — development preview
 
-Single-stream RTSP processing engine. See [design documents](docs/README.md) and [implementation status](docs/IMPLEMENTATION.md).
+Single-input video analysis with a local web GUI for MP4 and RTSP, and an RTSP engine CLI. See [design documents](docs/README.md) and [implementation status](docs/IMPLEMENTATION.md).
 
-### Docker Compose (Linux CPU baseline)
+### Misa 자체 GUI 실행
+
+저장소 루트에서 다음 명령을 실행하고 같은 PC에서 [Misa 열기](http://127.0.0.1:8765)를 선택한다.
+
+```bash
+docker compose --profile gui up --build misa-gui
+```
+
+- **파일 분석** · 영상 파일 탭에서 H.264 MP4 한 개를 선택한다. 첫 프레임을 확인하고 분석 설정과 출력 설정을 거쳐 시작한다. 기본 출력은 무음 MP4와 JSONL이다. Ringo, Watari, RTSP 서버 없이 실행할 수 있다.
+- **라이브 분석** · 실시간 스트림 탭에서 RTSP 주소를 검사한다. Compose 예제를 쓸 경우 별도로 `docker compose up -d mediamtx`를 실행하고 아래 FFmpeg 예제로 입력을 보낸 뒤 GUI에 `rtsp://mediamtx:8554/input`을 입력한다. 영상 녹화와 재송출은 각각 선택한다. 라이브 기본 출력은 JSONL이다.
+- **결과** · 완료한 파일은 결과 보관함에서 재생하거나 내려받는다. 원본 사본은 작업 후 삭제하고 결과는 `misa-output` 볼륨의 `/app/output/gui` 아래에 유지한다. 종료 명령은 `docker compose --profile gui down`이다. 볼륨을 삭제하면 결과도 사라진다.
+- **로컬 설치** · Python 3.12 환경에서 장치에 맞는 PyTorch를 준비하고 `python -m pip install '.[gui,vision]'` 후 `misa gui`를 실행한다. GUI의 파일 및 스트림 입출력에는 PyAV를 사용한다. 모델은 `models/`에서 우선 찾으며 없으면 첫 실행 시 Ultralytics가 공식 가중치를 다운로드할 수 있다. 서버와 영상 자료는 신뢰하는 PC에서만 사용한다.
+
+[화면별 사용법과 현재 제약](docs/design/UID.md) · [검증 범위](docs/IMPLEMENTATION.md)
+
+### CLI via Docker Compose (Linux CPU baseline)
 
 ```bash
 git clone -b dev https://github.com/taegyu-heo-bigstar/misa.git
@@ -42,7 +57,7 @@ Stop with `docker compose --profile engine down`. Named volumes retain output. P
 Python 3.12, GStreamer with GI Python bindings and RTSP/H.264 plugins (see Dockerfile). A venv with system-site-packages is needed for distro-provided GI. For model-independent unit tests:
 
 ```bash
-python -m pip install -e '.[test]'
+python -m pip install -e '.[test,eyes,gui]'
 pytest -q
 misa validate -c configs/default.yaml
 ```
@@ -51,7 +66,7 @@ For runtime, install vision and optional API extras: `python -m pip install -e '
 
 ### Configuration
 
-Edit [configs/default.yaml](configs/default.yaml). Default: YOLO26n, CPU, ByteTrack, RTSP and JSONL. Weights are not committed; the SDK may download official weights on first use. Use a local model path if needed. Segmentation, image/crop/mask output and SQLite snapshots are optional. JSONL and optional files have no automatic retention yet.
+For CLI runs edit [configs/default.yaml](configs/default.yaml). Default: YOLO26n, CPU, ByteTrack, RTSP and JSONL. Weights are not committed; the SDK may download official weights on first use. Use a local model path if needed. Segmentation, image/crop/mask output and SQLite snapshots are optional. JSONL and optional files have no automatic retention yet.
 
 Remote semantic analysis is off by default. Enable only with `semantic.enabled: true` and `semantic.allow_external: true`, select provider/model/key_env, and supply the key in the process environment. For Docker, explicitly pass that environment variable into the container (e.g. add an environment mapping in a local Compose override). Do not commit keys or private input configuration. External API requests send JPEG frames; provider data policies and costs apply. API models are configurable and not validated against live endpoints in this release.
 

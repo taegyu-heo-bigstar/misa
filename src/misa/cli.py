@@ -10,7 +10,7 @@ import json
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="misa")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("command", choices=["validate", "run", "version"])
+    parser.add_argument("command", choices=["validate", "run", "version", "gui"])
     parser.add_argument("-c", "--config", default="configs/default.yaml")
     parser.add_argument("--json", action="store_true", help="structured version output")
     args = parser.parse_args(argv)
@@ -19,6 +19,13 @@ def main(argv=None):
         return 0
     if args.json:
         parser.error("--json requires version")
+    if args.command == "gui":
+        import os
+        import uvicorn
+        from .gui.server import create_app
+        host = "0.0.0.0" if os.getenv("MISA_CONTAINER_GUI") == "1" else "127.0.0.1"
+        uvicorn.run(create_app(), host=host, port=8765, access_log=False, proxy_headers=False)
+        return 0
     from .config import load_config
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:

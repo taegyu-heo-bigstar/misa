@@ -99,7 +99,9 @@ class OutputRouter:
 
 class ImageOutputAdapter:
     """Optional sampled raw frames and detected-object crops; local files only."""
-    def __init__(self, directory, interval_seconds):
+    def __init__(self, directory, interval_seconds, *, kinds=("frame", "crop", "mask"), media_time=False):
+        self.kinds = kinds
+        self.media_time = media_time
         self.directory = Path(directory)
         self.interval = interval_seconds
         self.last = float("-inf")
@@ -108,17 +110,17 @@ class ImageOutputAdapter:
         import time
         import cv2
         import numpy as np
-        now = time.monotonic()
+        now = result.frame.pts_ns / 1e9 if self.media_time else time.monotonic()
         if now - self.last < self.interval:
             return
         self.last = now
         folder = self.directory / str(result.frame.session_id) / str(result.frame.frame_id)
         folder.mkdir(parents=True, exist_ok=True)
         image = result.frame.data
-        if not cv2.imwrite(str(folder / "frame.jpg"), image):
+        if "frame" in self.kinds and not cv2.imwrite(str(folder / "frame.jpg"), image):
             raise OSError("frame image write failed")
         h, w = image.shape[:2]
-        for detection in result.detections:
+        for detection in (result.detections if "crop" in self.kinds else []):
             x1, y1, x2, y2 = map(int, detection.box)
             x1, x2 = max(0,x1), min(w,x2)
             y1, y2 = max(0,y1), min(h,y2)
@@ -126,7 +128,7 @@ class ImageOutputAdapter:
                 if not cv2.imwrite(str(folder / (str(detection.detection_id) + ".jpg")),
                                    image[y1:y2, x1:x2]):
                     raise OSError("crop image write failed")
-        for idx, segmentation in enumerate(result.segmentations):
+        for idx, segmentation in enumerate(result.segmentations if "mask" in self.kinds else []):
             points = np.asarray(segmentation["polygon"], dtype=np.int32)
             if len(points) < 3:
                 continue

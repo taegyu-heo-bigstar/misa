@@ -8,6 +8,9 @@ Project license: AGPL-3.0. Dependencies and models retain their own licenses. Th
 | PyTorch | https://github.com/pytorch/pytorch |
 | NumPy | https://github.com/numpy/numpy |
 | OpenCV | https://github.com/opencv/opencv |
+| PyAV and FFmpeg | https://github.com/PyAV-Org/PyAV and https://ffmpeg.org/legal.html |
+| x264 | https://www.videolan.org/developers/x264.html |
+| FastAPI and Uvicorn | https://fastapi.tiangolo.com/ and https://www.uvicorn.org/ |
 | GStreamer and plugins | https://gstreamer.freedesktop.org/documentation/ |
 | MediaMTX | https://github.com/bluenviron/mediamtx |
 | Pydantic | https://github.com/pydantic/pydantic |

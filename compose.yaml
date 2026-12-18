@@ -5,6 +5,22 @@ services:
       - "127.0.0.1:8554:8554"
     environment:
       MTX_RTSPTRANSPORTS: tcp
+  misa-gui:
+    profiles: [gui]
+    build: .
+    image: "${MISA_IMAGE:-misa-runtime:local}"
+    init: true
+    command: ["gui"]
+    environment:
+      MISA_CONTAINER_GUI: "1"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - misa-output:/app/output
+      - misa-models:/app/models
+    stop_grace_period: 45s
   misa:
     build: .
     image: "${MISA_IMAGE:-misa-runtime:local}"

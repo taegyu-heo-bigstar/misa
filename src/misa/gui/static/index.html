@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/static/misa.svg" />
+    <title>Misa · 영상 분석</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell bar">
+        <strong class="brand"
+          ><svg viewBox="0 0 48 32" aria-hidden="true">
+            <path d="M2 16Q24 -12 46 16Q24 44 2 16Z" />
+            <circle cx="24" cy="16" r="7" /></svg
+          >Misa</strong
+        >
+        <nav>
+          <button data-go="setup">새 분석</button><button data-go="monitor">모니터</button
+          ><button data-go="history">결과 보관함</button>
+        </nav>
+        <div class="connection">
+          <span id="online" role="status">엔진 연결 중</span
+          ><span id="mode" class="tag violet">독립 모드</span>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <p id="error" role="alert" tabindex="-1" hidden></p>
+      <section id="managed" hidden>
+        <h1>Watari 관리 중</h1>
+        <p>입력과 실행 상태는 Watari에서 확인하고 변경하세요. 로컬 영상 및 결과 접근이 잠겨 있습니다.</p>
+      </section>
+      <section id="setup" hidden>
+        <div class="heading">
+          <h1 id="title">입력 선택</h1>
+          <span class="tag" id="sourceTag">영상 파일</span>
+          <ol>
+            <li>입력 선택</li>
+            <li>분석 설정</li>
+            <li>출력 설정</li>
+          </ol>
+        </div>
+        <form id="wizard" novalidate>
+          <div class="grid" id="inputStep">
+            <article>
+              <div class="tabs">
+                <button type="button" id="liveTab">실시간 스트림</button
+                ><button type="button" id="fileTab">영상 파일</button>
+              </div>
+              <div id="filePanel">
+                <input id="file" type="file" accept=".mp4,video/mp4" hidden />
+                <button type="button" id="drop">
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M24 30V6m-9 9 9-9 9 9M7 29v8q0 4 4 4h26q4 0 4-4v-8" />
+                  </svg>
+                  <strong>영상 한 개를 여기에 놓으세요</strong>
+                  <span>MP4 · H.264</span><b>파일 선택</b>
+                </button>
+                <div class="row">
+                  <span id="filename">선택한 파일 없음</span
+                  ><button type="button" id="cancelUpload" hidden>복사 취소</button>
+                </div>
+                <progress id="copy" max="100" value="0" hidden></progress>
+                <p class="note">
+                  입력 영상은 이 PC의 엔진에 임시 복사됩니다. 분석이 끝나면 임시본을 삭제하고 원본은 그대로
+                  둡니다.
+                </p>
+              </div>
+              <div id="livePanel" hidden>
+                <label
+                  >스트림 주소<input id="uri" placeholder="rtsp://127.0.0.1:8554/input" autocomplete="off"
+                /></label>
+                <p>엔진에서 접근 가능한 RTSP 또는 RTSPS 주소를 입력하세요.</p>
+                <label
+                  >인증 방식<select id="auth">
+                    <option value="none">인증 없음</option>
+                    <option value="basic">사용자명과 비밀번호</option>
+                  </select></label
+                >
+                <div class="row" id="credentials" hidden>
+                  <label>사용자명<input id="user" autocomplete="off" /></label
+                  ><label>비밀번호<input id="password" type="password" autocomplete="off" /></label>
+                </div>
+                <div class="row">
+                  <button type="button" id="probe">연결 검사</button><small>TCP · 제한 시간 10초</small>
+                </div>
+              </div>
+              <div id="inputStatus" role="status"></div>
+            </article>
+            <article class="preview">
+              <div class="row">
+                <h2>원본 미리보기</h2>
+                <span class="tag" id="check">입력 대기</span>
+              </div>
+              <div class="viewport">
+                <div id="empty">
+                  <svg viewBox="0 0 76 60" aria-hidden="true">
+                    <path d="M2 16V3h14M60 3h14v13M2 44v13h14m44 0h14V44" />
+                    <path d="M31 18v24l19-12Z" />
+                  </svg>
+                  <span>입력을 확인하면 첫 프레임이 표시됩니다.</span>
+                </div>
+                <img id="first" hidden alt="선택한 원본 영상의 첫 프레임" />
+              </div>
+              <div class="row"><span>영상 정보</span><strong id="format">—</strong></div>
+              <div class="row"><span id="lengthLabel">전체 길이</span><strong id="length">—</strong></div>
+            </article>
+          </div>
+          <div class="grid" id="analysisStep" hidden>
+            <article>
+              <div class="row">
+                <h2>객체 탐지</h2>
+                <span class="tag">필수</span>
+              </div>
+              <label
+                >로컬 모델<select id="model">
+                  <option>yolo26n.pt</option>
+                  <option>yolo26s.pt</option>
+                  <option>yolo11n.pt</option>
+                </select></label
+              >
+              <div class="row">
+                <label
+                  >실행 장치<select id="device">
+                    <option value="cpu">CPU</option>
+                  </select></label
+                >
+                <label
+                  >모델 입력 크기<select id="size">
+                    <option>320</option>
+                    <option selected>640</option>
+                    <option>960</option>
+                    <option>1280</option>
+                  </select></label
+                >
+              </div>
+              <div class="row">
+                <label for="confidence">최소 신뢰도</label
+                ><input
+                  id="confidence"
+                  aria-label="최소 신뢰도 값"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  value=".15"
+                  required
+                />
+              </div>
+              <input
+                id="threshold"
+                type="range"
+                aria-label="최소 신뢰도 조절"
+                min="0"
+                max="1"
+                step=".01"
+                value=".15"
+              />
+              <p>
+                값을 높이면 신뢰도가 낮은 탐지 결과를 제외합니다. 처음 사용한 모델은 공식 가중치를 내려받을 수
+                있습니다.
+              </p>
+            </article>
+            <article>
+              <label class="toggle"><input id="tracking" type="checkbox" checked />객체 추적</label>
+              <p>ByteTrack으로 현재 작업에서 객체별 ID를 유지합니다.</p>
+              <div class="row" id="bufferBox">
+                <label for="buffer">추적 버퍼(프레임)</label
+                ><input id="buffer" type="number" value="30" min="1" max="300" required />
+              </div>
+              <hr />
+              <label class="toggle"><input id="segment" type="checkbox" />객체 분리</label>
+              <p>별도 모델로 객체 윤곽과 마스크를 생성합니다.</p>
+              <label id="segBox" hidden
+                >분리 모델<select id="seg_model">
+                  <option>yolo26n-seg.pt</option>
+                  <option>yolo11n-seg.pt</option>
+                </select></label
+              >
+              <hr />
+              <label class="toggle"><input id="external" type="checkbox" />의미 분석</label>
+              <p class="warn">허용하면 배경과 사람이 포함된 전체 프레임 JPEG가 외부 API로 전송됩니다.</p>
+              <div id="apiBox" hidden>
+                <div class="row">
+                  <label
+                    >공급자<select id="provider">
+                      <option value="openai">OpenAI</option>
+                      <option value="gemini">Gemini</option>
+                    </select></label
+                  >
+                  <label
+                    >요청 간격(초)<input type="number" id="seconds" value="5" min="1" max="3600" required
+                  /></label>
+                </div>
+                <label
+                  >API 모델<input
+                    id="api_model"
+                    value="gpt-4.1-mini"
+                    pattern="[A-Za-z0-9._\-]{1,100}"
+                    required
+                /></label>
+                <p id="keyState"></p>
+              </div>
+            </article>
+          </div>
+          <div class="grid" id="outputStep" hidden>
+            <article>
+              <h2>출력 항목</h2>
+              <label class="option"
+                ><input name="outputs" value="mp4" type="checkbox" checked />분석 영상 파일<small
+                  >MP4 · H.264 · 무음</small
+                ></label
+              >
+              <label class="option"
+                ><input name="outputs" value="jsonl" type="checkbox" checked />프레임별 분석 결과<small
+                  >JSONL</small
+                ></label
+              >
+              <label class="option"
+                ><input name="outputs" value="images" type="checkbox" />이미지와 객체 크롭<small
+                  >JPEG / PNG</small
+                ></label
+              >
+              <div id="imageOptions" hidden>
+                <div class="chips">
+                  <label><input name="images" value="frame" type="checkbox" checked />원본</label
+                  ><label><input name="images" value="crop" type="checkbox" checked />객체</label
+                  ><label><input name="images" value="mask" type="checkbox" />분리 PNG</label>
+                </div>
+                <div class="row">
+                  <label for="interval">추출 간격(초)</label
+                  ><input type="number" id="interval" min=".1" max="86400" step=".1" value="5" required />
+                </div>
+              </div>
+              <label class="option"
+                ><input name="outputs" value="sqlite" type="checkbox" />분석 데이터베이스<small
+                  >SQLite</small
+                ></label
+              >
+              <label class="option"
+                ><input name="outputs" value="rtsp" type="checkbox" />실시간 송출<small>RTSP</small></label
+              >
+              <div id="rtspOptions" hidden>
+                <label
+                  >송출 주소<input
+                    id="destination"
+                    autocomplete="off"
+                    placeholder="rtsp://mediamtx:8554/processed"
+                    required
+                /></label>
+                <div class="row">
+                  <label for="fps">최대 송출 FPS</label
+                  ><input id="fps" type="number" value="15" min="1" max="120" required />
+                </div>
+              </div>
+              <hr />
+              <h3>분석 영상에 표시</h3>
+              <div class="chips">
+                <label><input name="layers" value="box" type="checkbox" checked />상자</label
+                ><label><input name="layers" value="label" type="checkbox" checked />분류명</label
+                ><label><input name="layers" value="score" type="checkbox" checked />신뢰도</label
+                ><label><input name="layers" value="track" type="checkbox" checked />추적 ID</label
+                ><label><input name="layers" value="mask" type="checkbox" checked />분리 윤곽</label>
+              </div>
+            </article>
+            <article>
+              <h2>저장 위치</h2>
+              <label>작업 이름<input id="name" maxlength="64" required /></label>
+              <div id="storage">
+                <p>로컬 출력 · output/gui/</p>
+                <strong id="folder"></strong>
+                <p id="paths"></p>
+                <hr />
+                <div class="row"><span>남은 공간</span><strong id="free"></strong></div>
+                <p>작업마다 새 폴더를 만듭니다. 저장이 끝나면 결과 보관함에서 파일을 내려받을 수 있습니다.</p>
+              </div>
+              <p id="outputHint" class="warn"></p>
+            </article>
+          </div>
+          <footer>
+            <span id="summary"></span><button type="button" id="back">초기화</button
+            ><button type="submit" class="primary" id="next">분석 설정으로 →</button>
+          </footer>
+        </form>
+      </section>
+      <section id="monitor" hidden>
+        <div class="heading">
+          <h1>분석 모니터</h1>
+          <span id="state" class="tag"></span><strong id="jobName"></strong>
+          <div class="actions">
+            <button id="pause"></button><button class="danger" id="stop">종료 및 저장</button
+            ><button class="primary" id="viewResult">결과 보기</button>
+          </div>
+        </div>
+        <p id="message" role="status"></p>
+        <div id="compareTabs" class="tabs">
+          <button id="showRaw">원본 영상</button><button id="showProcessed" class="active">분석 영상</button>
+        </div>
+        <div id="pair" class="grid">
+          <article>
+            <div class="row">
+              <h2>원본 영상</h2>
+              <span id="stamp"></span>
+            </div>
+            <div class="viewport"><img id="original" hidden alt="원본" /></div>
+          </article>
+          <article>
+            <div class="row">
+              <h2>분석 영상</h2>
+              <span id="match"></span>
+            </div>
+            <div class="viewport"><img id="processed" hidden alt="분석 결과" /></div>
+          </article>
+        </div>
+        <article class="strip">
+          <div class="row"><strong id="progressLabel"></strong><span id="eta"></span></div>
+          <progress id="timeline" max="1"></progress>
+        </article>
+        <article class="metrics">
+          <div>처리 속도<b id="speed"></b></div>
+          <div>처리 지연 p95<b id="latency"></b></div>
+          <div><span id="countTitle"></span><b id="count"></b></div>
+          <div>출력 상태<b id="writing"></b></div>
+          <button class="accent" id="objects">객체 보기</button>
+        </article>
+      </section>
+      <section id="detail" hidden>
+        <div class="heading">
+          <h1>객체 상세</h1>
+          <span class="tag">고정 프레임</span><span id="detailStamp"></span>
+          <div class="actions"><button id="return">모니터로 돌아가기</button></div>
+        </div>
+        <div class="grid wide">
+          <article>
+            <canvas id="focus"></canvas>
+            <p id="detailStatus"></p>
+          </article>
+          <article>
+            <h2 id="objectTitle"></h2>
+            <div id="objectList"></div>
+            <div id="coords"></div>
+            <hr />
+            <div id="analysisInfo"></div>
+          </article>
+        </div>
+      </section>
+      <section id="history" hidden>
+        <div class="heading">
+          <h1>결과 보관함</h1>
+          <div class="actions">
+            <button id="refresh">다시 확인</button><button class="primary" id="new">새 분석</button>
+          </div>
+        </div>
+        <div class="grid archive">
+          <article>
+            <h2>최근 작업</h2>
+            <div id="sessions"></div>
+          </article>
+          <article id="result"></article>
+        </div>
+      </section>
+    </main>
+    <dialog id="confirm">
+      <h2 id="question"></h2>
+      <p id="description"></p>
+      <form method="dialog" class="actions">
+        <button autofocus value="no">취소</button><button class="primary" value="yes" id="agree">확인</button>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install '.[test,eyes]'
+      - run: python -m pip install '.[test,eyes,gui]'
       - run: python -m compileall -q src
       - run: pytest -q
       - run: misa validate -c configs/default.yaml

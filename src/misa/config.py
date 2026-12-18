@@ -35,7 +35,7 @@ class VisionConfig(Strict):
     remote_token_env: str = "MISA_EYES_TOKEN"
     model: str = "yolo26n.pt"
     device: str = "cpu"
-    confidence: float = Field(0.15, ge=0.1, le=1)
+    confidence: float = Field(0.15, ge=0, le=1)
     image_size: int = Field(640, ge=32, le=4096)
     tracking: bool = True
     track_buffer: int = Field(30, ge=1, le=300)

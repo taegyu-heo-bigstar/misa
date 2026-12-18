@@ -28,7 +28,7 @@ COPY VERSION ./
 COPY scripts/version_build.py scripts/version_build.py
 RUN python3 scripts/version_build.py misa-cli "$PROJECT_VERSION" "$VCS_REVISION" "$VCS_DIRTY" src/misa/_build_version.json
 RUN pip install --index-url https://download.pytorch.org/whl/cpu "torch" "torchvision" \
-    && pip install '.[vision,api,eyes]'
+    && pip install '.[vision,api,eyes,gui]'
 COPY configs ./configs
 RUN useradd --create-home --uid 10001 misa && mkdir -p /app/output /app/models \
     && chown -R misa:misa /app
