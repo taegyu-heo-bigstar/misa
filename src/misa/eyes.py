@@ -12,6 +12,8 @@ from uuid import uuid4
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from .config import load_config
+from ._product_version import ROLES
+from .discovery import advertise
 from .version import VERSION, metadata
 from .domain import Frame
 from .providers import UltralyticsMisa
@@ -79,7 +81,8 @@ def create_app(provider,model,token,capacity=16):
     async def lifespan(app):
         await asyncio.to_thread(q.start)
         try:
-            yield
+            with advertise("eyes", VERSION, ROLES["shinigami-eyes"]["misa.eyes-http"]):
+                yield
         finally:
             await asyncio.to_thread(q.close)
     app=FastAPI(title="Shinigami Eyes",version=VERSION,lifespan=lifespan)

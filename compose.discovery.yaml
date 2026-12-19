@@ -1,0 +1,26 @@
+services:
+  misa:
+    environment:
+      WATARI_DISCOVERY: "${WATARI_DISCOVERY:-1}"
+      DISCOVERY_ID: "${MISA_ID:-misa-01}"
+      DISCOVERY_NAME: "${MISA_DISPLAY_NAME:-}"
+    networks:
+      default:
+        gw_priority: 1
+      watari-media:
+        interface_name: wtmedia0
+  misa-gui:
+    environment:
+      WATARI_DISCOVERY: "${WATARI_DISCOVERY:-1}"
+      DISCOVERY_ID: "${MISA_ID:-misa-gui-01}"
+      DISCOVERY_NAME: "${MISA_DISPLAY_NAME:-}"
+      MISA_SEPARATE_GUI_NETWORK: "1"
+    networks:
+      default:
+        interface_name: wtgui0
+        gw_priority: 1
+      watari-media:
+        interface_name: wtmedia0
+networks:
+  watari-media:
+    external: true

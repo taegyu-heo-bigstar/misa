@@ -21,6 +21,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..config import Strict
+from .._product_version import VERSION, ROLES
+from ..discovery import advertise, discover
 from .jobs import (
     ACTIVE,
     FILES,
@@ -149,7 +151,8 @@ def create_app(root="output/gui", factory=build_engine):
             recover(root)
             cleaner = asyncio.create_task(cleanup())
             try:
-                yield
+                with advertise("misa", VERSION, ROLES["misa-cli"]["ringo.rtsp"]):
+                    yield
             finally:
                 cleaner.cancel()
                 if job and job.thread.is_alive():
@@ -203,6 +206,26 @@ def create_app(root="output/gui", factory=build_engine):
         return FileResponse(STATIC / "index.html")
 
     app.mount("/static", StaticFiles(directory=STATIC))
+
+    @app.post("/api/discovery")
+    def find_ringo():
+        import socket
+
+        result = discover("ringo")
+        for row in result["items"]:
+            ip = row.pop("address")
+            # Only a unique Docker alias matching the actual UDP source is usable.
+            # No URI, credentials, or port are accepted from discovery packets.
+            row["uri"] = None
+            if not row["compatible"] or row["contract"] != ROLES["misa-cli"]["ringo.rtsp"]:
+                continue
+            try:
+                addresses = socket.gethostbyname_ex(row["id"])[2]
+            except OSError:
+                continue
+            if set(addresses) == {ip}:
+                row["uri"] = f"rtsp://{row['id']}:8554/live/camera-1"
+        return result
 
     @app.get("/api/devices")
     def available_devices():

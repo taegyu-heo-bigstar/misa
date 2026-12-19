@@ -1,0 +1,20 @@
+# Apply after compose.watari.yaml.
+services:
+  misa-misa:
+    labels:
+      watari.discovery: "${WATARI_DISCOVERY:-1}"
+    networks:
+      watari-media:
+        interface_name: wtmedia0
+    environment:
+      WATARI_DISCOVERY: "${WATARI_DISCOVERY:-1}"
+      DISCOVERY_ID: "${MISA_ID:-misa-01}"
+      DISCOVERY_NAME: "${MISA_DISPLAY_NAME:-}"
+  shinigami-eyes:
+    networks:
+      watari-media:
+        interface_name: wtmedia0
+    environment:
+      WATARI_DISCOVERY: "${WATARI_DISCOVERY:-1}"
+      DISCOVERY_ID: "${EYES_ID:-eyes-01}"
+      DISCOVERY_NAME: "${EYES_DISPLAY_NAME:-}"

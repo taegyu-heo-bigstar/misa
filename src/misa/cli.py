@@ -4,6 +4,8 @@ import logging
 import signal
 from . import __version__
 from .version import metadata
+from ._product_version import ROLES
+from .discovery import advertise, local_network
 import json
 
 
@@ -24,6 +26,9 @@ def main(argv=None):
         import uvicorn
         from .gui.server import create_app
         host = "0.0.0.0" if os.getenv("MISA_CONTAINER_GUI") == "1" else "127.0.0.1"
+        if os.getenv("MISA_SEPARATE_GUI_NETWORK") == "1":
+            # The GUI must never listen on the shared media bridge.
+            host = str(local_network("wtgui0").ip)
         uvicorn.run(create_app(), host=host, port=8765, access_log=False, proxy_headers=False)
         return 0
     from .config import load_config
@@ -68,7 +73,8 @@ def main(argv=None):
                           config.frame_queue_size)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.stop())
-    return app.run()
+    with advertise("misa", __version__, ROLES["misa-misa"]["ringo.rtsp"]):
+        return app.run()
 
 
 if __name__ == "__main__":

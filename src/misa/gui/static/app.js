@@ -234,6 +234,45 @@ function sendFile(files) {
   };
   xhr.send(file);
 }
+$("findRingo").onclick = async () => {
+  const list = $("ringoList");
+  list.replaceChildren();
+  $("findRingo").disabled = true;
+  text("discoveryStatus", "탐색 중…");
+  try {
+    const {state, items} = await api("discovery", "POST");
+    const hint = {disabled: "탐색 구성으로 실행하세요.", busy: "이미 탐색 중입니다.",
+      unavailable: "전용 네트워크를 확인하세요."};
+    text("discoveryStatus", hint[state] || ("발견 " + items.length + "개 · ID 확인 후 선택"));
+    for (const row of items) {
+      const line = document.createElement("div");
+      line.className = "row";
+      const label = document.createElement("span");
+      label.textContent = row.name + " (" + row.id + ") · v" + row.version;
+      const select = document.createElement("button");
+      select.type = "button";
+      select.disabled = !row.uri;
+      select.textContent = row.conflict ? "ID 중복" : !row.compatible ? "규격 불일치" :
+        row.uri ? "주소 선택" : "주소 확인 실패";
+      select.onclick = () => {
+        clearDraft();
+        $("user").value = $("password").value = "";
+        $("uri").value = row.uri;
+        $("auth").value = "basic";
+        show("credentials", true);
+        text("discoveryStatus", "대상 확인 후 읽기 전용 계정으로 연결 검사");
+        $("user").focus();
+      };
+      line.append(label, select);
+      list.append(line);
+    }
+  } catch (e) {
+    text("discoveryStatus", "탐색 실패");
+    error(e.message);
+  } finally {
+    $("findRingo").disabled = false;
+  }
+};
 function extractAuth() {
   try {
     const u = new URL($("uri").value.trim());

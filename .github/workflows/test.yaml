@@ -19,3 +19,8 @@ jobs:
       - run: python -m compileall -q src
       - run: pytest -q
       - run: misa validate -c configs/default.yaml
+      - name: Check opt-in discovery and managed overlays
+        run: |
+          scripts/discovery-compose.sh config --quiet
+          export MISA_EYES_TOKEN="$(openssl rand -hex 32)" WATARI_CONFIG_DIR="$RUNNER_TEMP"
+          scripts/discovery-compose.sh managed config --quiet
