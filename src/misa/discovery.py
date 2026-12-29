@@ -1,4 +1,4 @@
-"""Watari discovery v1. Only the opt-in internal Linux bridge is eligible."""
+"""Optional direct Ringo–Misa discovery on the internal Linux bridge."""
 import ipaddress
 import json
 import logging
@@ -14,7 +14,7 @@ from contextlib import contextmanager
 PORT = 45871
 INTERFACE = "wtmedia0"
 MAX_PACKET = 512
-ROLES = {"ringo", "misa", "eyes"}
+ROLES = {"ringo", "misa"}
 SERVICE_ID = re.compile(r"[a-zA-Z][a-zA-Z0-9-]{0,62}")
 NONCE = re.compile(r"[0-9a-f]{32}")
 PROTO = "watari.discovery/1"

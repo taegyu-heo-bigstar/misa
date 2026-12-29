@@ -2,7 +2,7 @@
 import json,sys
 from pathlib import Path
 info,labels=(json.loads(Path(p).read_text()) for p in sys.argv[1:])
-prefix="io.github.taegyu-heo-bigstar.watari."
+prefix="io.github.taegyu-heo-bigstar.misa."
 assert info["schema_version"]==int(labels[prefix+"schema_version"])
 assert info["project"]==labels[prefix+"project"]
 assert info["image_component"]==labels[prefix+"image_component"]

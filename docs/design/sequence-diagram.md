@@ -73,13 +73,13 @@ FR-CTL.
 
 [OMG UML](https://www.omg.org/spec/UML/2.5.1/), [Mermaid](https://mermaid.js.org/syntax/sequenceDiagram.html), [GStreamer](https://gstreamer.freedesktop.org/documentation/application-development/), [MediaMTX](https://mediamtx.org/docs/kickoff/introduction), [Python asyncio](https://docs.python.org/3/library/asyncio.html), [Class Diagram](class-diagram.md).
 
-## SD-010 · 관리 연결 적용과 주 출력 확인
+## SD-010 · 이전 Watari 관리 연결 설계
 
 ![SD-010 · 관리 연결 적용과 주 출력 확인](../diagrams/images/design/sequence-diagram/10.png)
 
 [Mermaid 원본](../diagrams/sources/design/sequence-diagram/10.mmd)
 
-기본 확인 창은 25초다. [관리 설정](../../src/misa/managed.py)과 [출력 작업자](../../src/misa/output.py)의 확인 범위는 로컬 어댑터 수락까지다. 최종 재생은 [UI-03](UID.md)에서 확인한다.
+이 그림은 이전 배포의 기록이다. 현재 실행 방법은 [배포 전환 안내](../WATARI-INTEGRATION.md)를 참고한다.
 
 ## SD-011 · 공유 Eyes와 요청 실패 격리
 

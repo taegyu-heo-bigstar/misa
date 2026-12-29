@@ -39,12 +39,3 @@ def test_remote_contract_uses_schema_and_role_declaration():
                     {**eyes, "schema_version":True}, {**eyes, "contracts":None},
                     {**eyes, "contracts":{"misa.eyes-http":1}}]:
         assert eyes_contract_state(invalid) == "UNKNOWN"
-
-def test_eyes_health_redacts_and_bounds():
-    from misa.eyes_health import collect
-    endpoints={"/health":{"status":"ok"},"/models":{"model":"model.pt"},"/metrics":{"queue_depth":2,"queue_capacity":16}}
-    assert collect(endpoints.__getitem__)["queue_depth"]==2
-    endpoints["/models"]["model"]="/private/secret/model.pt"
-    import pytest
-    with pytest.raises(ValueError):
-        collect(endpoints.__getitem__)

@@ -1,20 +1,7 @@
-# Watari managed integration (preview)
+# 이전 Watari 배포 전환
 
-Default compose and local model path remain unchanged. The opt-in compose.watari.yaml adds separate misa-misa and shinigami-eyes services, shared internal HTTP detection, bounded FIFO (16), one active request per client, a 500ms queue wait and per-client local tracking. No external inference API is used. Detection only is shared; managed mode disables segmentation. A failed remote inference drops the frame instead of killing the video loop. Model weights must be provisioned/warmed first; actual model and camera throughput remain unverified.
+Misa의 Watari 관리 모드는 중단됐다. 기존 배포는 이전 체크아웃과 당시 사용한 Compose 옵션으로 중지한다. 결과를 보존하려면 중지할 때 볼륨 삭제 옵션을 사용하지 않는다.
 
-Ringo and Eyes aliases must match `[A-Za-z0-9][A-Za-z0-9-]{0,62}`. Use a private Docker bridge named watari-media, distinct IDs and a strong shared MISA_EYES_TOKEN. No Eyes port is published. Ringo source uses a read-only RTSP account supplied via environment; Watari stores the alias not credentials. External RTSP inputs are supported without inline credentials. Managed config is a directory mount; the file named <MISA_ID>.json must exist before registration (start with {}). Create the managed containers without starting, start/warm Eyes and MediaMTX, register full Docker IDs via Core, then set the connection; Runtime starts Misa and waits for a fresh processed-frame health fingerprint. If unavailable, it fails and attempts rollback. Each Misa instance needs its own output volume/output path; run separate Compose projects or configure per-instance sinks to avoid collisions. Never expose private RTSP or Eyes HTTP to untrusted networks. TLS/VPN is needed across untrusted network boundaries.
+새 배포에서는 `MISA_MANAGED_CONFIG`를 해제하고 [기본 설정](../configs/default.yaml)의 `input.uri` 또는 GUI에서 입력을 지정한다. Ringo 입력은 [전용 RTSP와 자동 탐색](DISCOVERY.ko.md)을 사용한다. 공유 Eyes가 필요한 CLI 배포는 [독립 Eyes 설정](SINGLE-HOST.ko.md#공유-eyes와-개인정보)을 참고한다.
 
-```sh
-docker network create --internal --label watari.security_isolatable=true watari-media
-export WATARI_CONFIG_DIR=/absolute/path/to/watari/managed-configs
-export MISA_ID=misa-01 EYES_ID=eyes-01
-mkdir -p "$WATARI_CONFIG_DIR"
-printf '{}' > "$WATARI_CONFIG_DIR/$MISA_ID.json"
-# export MISA_EYES_TOKEN, RINGO_RTSP_USER, RINGO_RTSP_PASSWORD securely
-docker compose -f compose.yaml -f compose.watari.yaml --profile managed up -d mediamtx shinigami-eyes
-docker compose -f compose.yaml -f compose.watari.yaml --profile managed create misa-misa
-```
-
-Managed connection schema: {"ringo_id":"ringo-01","video_url":null,"eyes_id":"eyes-01"} or external video_url with ringo_id null. Config is SHA-256 fingerprinted; the Docker healthcheck prints the fingerprint only after the primary output adapter accepts a processed frame. RTSP takes priority when configured. A secondary JSONL sink cannot keep a failed video output healthy. The marker expires after 10 seconds and is cleared when the primary worker exits. Confirm downstream reception separately. The 25s Watari verification window may be too short on slower hosts; warm services before connecting. All actual end-to-end video and model tests remain to be run.
-
-Version contract and inspection: [VERSIONING.md](VERSIONING.md).
+[이전 관리 배포 문서](https://github.com/taegyu-heo-bigstar/misa/blob/5712fa3b5de5c20ce10323c6370bb9fbd3ac6978/docs/WATARI-INTEGRATION.md)

@@ -1,12 +1,13 @@
 """CLI entry point."""
 import argparse
+import json
 import logging
+import os
 import signal
 from . import __version__
 from .version import metadata
 from ._product_version import ROLES
 from .discovery import advertise, local_network
-import json
 
 
 def main(argv=None):
@@ -21,8 +22,9 @@ def main(argv=None):
         return 0
     if args.json:
         parser.error("--json requires version")
+    if os.getenv("MISA_MANAGED_CONFIG"):
+        parser.error("MISA_MANAGED_CONFIG is retired; unset it and use the standalone configuration")
     if args.command == "gui":
-        import os
         import uvicorn
         from .gui.server import create_app
         host = "0.0.0.0" if os.getenv("MISA_CONTAINER_GUI") == "1" else "127.0.0.1"
@@ -35,8 +37,6 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
         config = load_config(args.config)
-        from .managed import apply_managed_config
-        config, fingerprint = apply_managed_config(config)
     except Exception as exc:
         logging.error("invalid configuration (%s); check config file", type(exc).__name__)
         return 2
@@ -69,11 +69,11 @@ def main(argv=None):
         adapters.append(SQLiteOutputAdapter(config.output.sqlite_path))
     app = MisaApplication(GStreamerInputAdapter(config.input),
                           PipelineEngine(provider, tracker, segmenter, semantic),
-                          OutputRouter(adapters, config.output.queue_size, managed_fingerprint=fingerprint),
+                          OutputRouter(adapters, config.output.queue_size),
                           config.frame_queue_size)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.stop())
-    with advertise("misa", __version__, ROLES["misa-misa"]["ringo.rtsp"]):
+    with advertise("misa", __version__, ROLES["misa-cli"]["ringo.rtsp"]):
         return app.run()
 
 

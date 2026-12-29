@@ -68,8 +68,7 @@ let current,
   selected,
   online = false,
   keys = {},
-  free = 0,
-  managed = false;
+  free = 0;
 let lastGood,
   lastId,
   pendingId,
@@ -105,7 +104,7 @@ function ask(question, description, yes) {
 function go(next) {
   error();
   page = next;
-  for (const id of ["setup", "monitor", "detail", "history", "managed"]) show(id, id === page);
+  for (const id of ["setup", "monitor", "detail", "history"]) show(id, id === page);
   for (const b of all("[data-go]"))
     b.classList.toggle("active", b.dataset.go === (page === "detail" ? "monitor" : page));
   if (page === "setup") wizard();
@@ -782,17 +781,10 @@ async function poll() {
     const previous = lastId;
     const data = await api("state?after=" + (frame?.frame_id || ""));
     if (previous !== lastId) return;
-    managed = data.managed;
     online = true;
     lastGood = new Date().toLocaleTimeString("ko-KR");
     document.body.classList.remove("offline");
     text("online", "로컬 엔진 연결됨");
-    if (managed) {
-      text("mode", "Watari 관리 중");
-      for (const b of all("nav button")) b.disabled = true;
-      go("managed");
-      return;
-    }
     free = data.free;
     keys = data.keys;
     const j = data.job;
@@ -829,7 +821,7 @@ async function poll() {
     $("pause").disabled = $("stop").disabled = $("next").disabled = true;
     if (!page) error("로컬 엔진에 연결하는 중입니다.");
   } finally {
-    if (!managed) setTimeout(poll, active(current) || starting ? 350 : 1200);
+    setTimeout(poll, active(current) || starting ? 350 : 1200);
   }
 }
 choose(true);

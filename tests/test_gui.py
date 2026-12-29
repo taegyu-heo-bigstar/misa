@@ -164,7 +164,7 @@ def test_partial_failure_and_recovery(tmp_path, video, monkeypatch):
         assert all(f["kind"] != "mp4" for f in result["files"])
 
 
-def test_validation_and_local_access(tmp_path, video, monkeypatch):
+def test_validation_and_local_access(tmp_path, video):
     with client(tmp_path) as c:
         assert c.get("/api/state", headers={"Host": "untrusted.invalid"}).status_code == 400
         assert (
@@ -187,11 +187,6 @@ def test_validation_and_local_access(tmp_path, video, monkeypatch):
             assert response.status_code == 422 and "password" not in response.text
         assert c.delete("/api/input/" + opts["token"]).is_success
         assert not list(tmp_path.glob(".upload-*"))
-    monkeypatch.setenv("MISA_MANAGED_CONFIG", "/private.json")
-    with client(tmp_path) as c:
-        assert c.get("/api/state").json() == {"managed": True}
-        assert c.get("/api/history").status_code == 403
-        assert c.post("/api/upload", content=video).status_code == 403
 
 
 def test_stream_isolation_and_secret_redaction(tmp_path, video, monkeypatch):

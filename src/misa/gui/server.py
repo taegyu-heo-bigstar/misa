@@ -110,7 +110,6 @@ def recover(root):
 
 def create_app(root="output/gui", factory=build_engine):
     root = Path(root).resolve()
-    managed = bool(os.getenv("MISA_MANAGED_CONFIG"))
     drafts = {}
     job = None
     lock = asyncio.Lock()
@@ -132,9 +131,6 @@ def create_app(root="output/gui", factory=build_engine):
 
     @asynccontextmanager
     async def lifespan(app):
-        if managed:
-            yield
-            return
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
         # One process owns the drafts and crash recovery for this storage root.
         with (root / ".owner").open("a") as owner:
@@ -187,8 +183,6 @@ def create_app(root="output/gui", factory=build_engine):
             or (request.method != "GET" and request.headers.get("x-misa") != "1")
         ):
             return JSONResponse({"detail": "로컬 GUI에서 요청하세요."}, 403)
-        if managed and request.url.path.startswith("/api/") and request.url.path != "/api/state":
-            return JSONResponse({"detail": "Watari에서 관리 중입니다."}, 403)
         response = await call_next(request)
         response.headers.update(
             {
@@ -233,11 +227,8 @@ def create_app(root="output/gui", factory=build_engine):
 
     @app.get("/api/state")
     def state(after: str = ""):
-        if managed:
-            return {"managed": True}
         current = job
         return {
-            "managed": False,
             "job": current.snapshot(after) if current else None,
             "free": shutil.disk_usage(root).free,
             "keys": {k: bool(os.getenv(v)) for k, v in KEYS.items()},

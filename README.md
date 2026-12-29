@@ -1,6 +1,6 @@
 # misa
 
-[Ringo 자동 탐색과 관리형 실행](docs/DISCOVERY.ko.md) · 동일 PC에서 선택적으로 사용하는 UDP 탐색
+[Ringo 전용 RTSP와 자동 탐색](docs/DISCOVERY.ko.md) · 동일 PC에서 선택적으로 사용하는 UDP 탐색
 そして私がLの名前を見る。私はあなたの目になる。 With the Shinigami Eyes, Misa saw L's true name. If you are Kira, get yourself a misa. (A modular video processing engine with local and API-based inference.)
 
 
@@ -18,7 +18,7 @@ Single-input video analysis with a local web GUI for MP4 and RTSP, and an RTSP e
 docker compose --profile gui up --build misa-gui
 ```
 
-- **파일 분석** · 영상 파일 탭에서 H.264 MP4 한 개를 선택한다. 첫 프레임을 확인하고 분석 설정과 출력 설정을 거쳐 시작한다. 기본 출력은 무음 MP4와 JSONL이다. Ringo, Watari, RTSP 서버 없이 실행할 수 있다.
+- **파일 분석** · 영상 파일 탭에서 H.264 MP4 한 개를 선택한다. 첫 프레임을 확인하고 분석 설정과 출력 설정을 거쳐 시작한다. 기본 출력은 무음 MP4와 JSONL이다.
 - **라이브 분석** · 실시간 스트림 탭에서 RTSP 주소를 검사한다. Compose 예제를 쓸 경우 별도로 `docker compose up -d mediamtx`를 실행하고 아래 FFmpeg 예제로 입력을 보낸 뒤 GUI에 `rtsp://mediamtx:8554/input`을 입력한다. 영상 녹화와 재송출은 각각 선택한다. 라이브 기본 출력은 JSONL이다.
 - **결과** · 완료한 파일은 결과 보관함에서 재생하거나 내려받는다. 원본 사본은 작업 후 삭제하고 결과는 `misa-output` 볼륨의 `/app/output/gui` 아래에 유지한다. 종료 명령은 `docker compose --profile gui down`이다. 볼륨을 삭제하면 결과도 사라진다.
 - **로컬 설치** · Python 3.12 환경에서 장치에 맞는 PyTorch를 준비하고 `python -m pip install '.[gui,vision]'` 후 `misa gui`를 실행한다. GUI의 파일 및 스트림 입출력에는 PyAV를 사용한다. 모델은 `models/`에서 우선 찾으며 없으면 첫 실행 시 Ultralytics가 공식 가중치를 다운로드할 수 있다. 서버와 영상 자료는 신뢰하는 PC에서만 사용한다.

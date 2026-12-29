@@ -6,8 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = 'misa'
-ROLES = {'misa-cli': {'misa.managed-config': '1', 'misa.eyes-http': '1', 'ringo.rtsp': '1'}, 'misa-misa': {'misa.managed-config': '1', 'misa.eyes-http': '1', 'ringo.rtsp': '1'}, 'shinigami-eyes': {'misa.eyes-http': '1'}}
-IMAGES = {'misa-cli': 'misa-runtime', 'misa-misa': 'misa-runtime', 'shinigami-eyes': 'misa-runtime'}
+ROLES = {
+    "misa-cli": {"misa.eyes-http": "1", "ringo.rtsp": "1"},
+    "shinigami-eyes": {"misa.eyes-http": "1"},
+}
+IMAGES = {component: "misa-runtime" for component in ROLES}
 
 def make(component, version, revision="", dirty="unknown", built=True):
     original = (ROOT / "VERSION").read_text().strip()

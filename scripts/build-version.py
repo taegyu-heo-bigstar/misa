@@ -13,7 +13,7 @@ try:
     dirty = "true" if git("status", "--porcelain", "--untracked-files=normal") else "false"
 except (OSError, subprocess.CalledProcessError):
     revision, dirty = "", "unknown"
-# Compose global flags (for example -f compose.watari.yaml --profile managed) precede build.
+# Compose global flags (for example --profile gui) precede build.
 subprocess.run(["docker","compose",*sys.argv[1:],"build",
                 "--build-arg",f"PROJECT_VERSION={version}","--build-arg",f"VCS_REVISION={revision}",
                 "--build-arg",f"VCS_DIRTY={dirty}"],cwd=ROOT,check=True)

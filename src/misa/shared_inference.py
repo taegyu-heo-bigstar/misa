@@ -19,7 +19,7 @@ def eyes_contract_state(info):
     version = contracts.get("misa.eyes-http") if isinstance(contracts, dict) else None
     if not isinstance(version, str) or not re.fullmatch(r"[1-9][0-9]{0,5}", version):
         return "UNKNOWN"
-    expected = ROLES["misa-misa"]["misa.eyes-http"]
+    expected = ROLES["misa-cli"]["misa.eyes-http"]
     return "DECLARED_MATCH" if version == expected else "DECLARED_MISMATCH"
 
 class InferenceUnavailable(RuntimeError):

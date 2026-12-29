@@ -27,9 +27,8 @@ class MetadataOutputAdapter:
 
 
 class OutputWorker:
-    def __init__(self, adapter, capacity, managed_fingerprint=None):
+    def __init__(self, adapter, capacity):
         self.adapter = adapter
-        self.managed_fingerprint = managed_fingerprint
         self.queue = BoundedBuffer(capacity)
         self.errors = 0
         self.failed = False
@@ -52,13 +51,7 @@ class OutputWorker:
                     log.error("output disabled: %s (%s)", type(self.adapter).__name__, type(exc).__name__)
                     self.queue.close(discard=True)
                     break
-                if self.managed_fingerprint:
-                    from .managed import publish_health
-                    publish_health(self.managed_fingerprint)
         finally:
-            if self.managed_fingerprint:
-                from .managed import clear_health
-                clear_health()
             try:
                 self.adapter.close()
             except Exception:
@@ -74,10 +67,8 @@ class OutputWorker:
 
 
 class OutputRouter:
-    def __init__(self, adapters, capacity=2, *, managed_fingerprint=None):
-        # CLI puts RTSP first when enabled. Secondary sinks cannot mask its failure.
-        self.workers = [OutputWorker(a, capacity, managed_fingerprint if i == 0 else None)
-                        for i, a in enumerate(adapters)]
+    def __init__(self, adapters, capacity=2):
+        self.workers = [OutputWorker(adapter, capacity) for adapter in adapters]
 
     def start(self):
         for worker in self.workers:

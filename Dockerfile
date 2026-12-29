@@ -16,11 +16,11 @@ ARG VCS_DIRTY=unknown
 LABEL org.opencontainers.image.version="${PROJECT_VERSION}" \
       org.opencontainers.image.revision="${VCS_REVISION}" \
       org.opencontainers.image.source="https://github.com/taegyu-heo-bigstar/misa" \
-      io.github.taegyu-heo-bigstar.watari.schema_version="1" \
-      io.github.taegyu-heo-bigstar.watari.project="misa" \
-      io.github.taegyu-heo-bigstar.watari.image_component="misa-runtime" \
-      io.github.taegyu-heo-bigstar.watari.contracts='{"misa.managed-config":"1","misa.eyes-http":"1","ringo.rtsp":"1"}' \
-      io.github.taegyu-heo-bigstar.watari.dirty="${VCS_DIRTY}"
+      io.github.taegyu-heo-bigstar.misa.schema_version="1" \
+      io.github.taegyu-heo-bigstar.misa.project="misa" \
+      io.github.taegyu-heo-bigstar.misa.image_component="misa-runtime" \
+      io.github.taegyu-heo-bigstar.misa.contracts='{"misa.eyes-http":"1","ringo.rtsp":"1"}' \
+      io.github.taegyu-heo-bigstar.misa.dirty="${VCS_DIRTY}"
 
 COPY pyproject.toml ./
 COPY src ./src

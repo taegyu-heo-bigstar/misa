@@ -62,6 +62,23 @@ def test_config_defaults():
     assert Config().frame_queue_size == 2
 
 
+def test_standalone_cli_run(monkeypatch, capsys):
+    from misa import cli
+    from misa.application import MisaApplication
+
+    monkeypatch.delenv("MISA_MANAGED_CONFIG", raising=False)
+    monkeypatch.delenv("WATARI_DISCOVERY", raising=False)
+    monkeypatch.setattr(cli.signal, "signal", lambda *_: None)
+    monkeypatch.setattr(MisaApplication, "run", lambda self: 0)
+    assert cli.main(["run"]) == 0
+
+    monkeypatch.setenv("MISA_MANAGED_CONFIG", "/old/managed.json")
+    with pytest.raises(SystemExit) as error:
+        cli.main(["run"])
+    assert error.value.code == 2
+    assert "MISA_MANAGED_CONFIG is retired" in capsys.readouterr().err
+
+
 def test_pipeline_metadata(tmp_path):
     provider = FakeMisa()
     engine = PipelineEngine(provider)

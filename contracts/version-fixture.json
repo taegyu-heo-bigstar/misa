@@ -7,7 +7,6 @@
   "revision": null,
   "dirty": null,
   "contracts": {
-    "misa.managed-config": "1",
     "misa.eyes-http": "1",
     "ringo.rtsp": "1"
   }
