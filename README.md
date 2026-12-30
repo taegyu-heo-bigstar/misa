@@ -10,6 +10,22 @@
 
 Single-input video analysis with a local web GUI for MP4 and RTSP, and an RTSP engine CLI. See [design documents](docs/README.md) and [implementation status](docs/IMPLEMENTATION.md).
 
+### 사용 예시 (Usage Example)
+
+아래 예시는 퍼블릭 도메인([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) 도로 교통 시퀀스(`rush_hour_1080p25`)에 Misa의 **단일 패스 YOLO-Seg(`yolo26n-seg.pt`) + ByteTrack 객체 추적**을 실제로 실행한 결과입니다.
+
+![Misa YOLO-Seg + ByteTrack 실시간 분석 예시](docs/assets/demo-tracking.gif)
+
+**원본 vs 분석 결과 비교** (바운딩 박스 · 분류/신뢰도 · ByteTrack 추적 `#ID` · 1:1 연결 분리 윤곽):
+
+![원본 및 Misa 분석 결과 비교](docs/assets/demo-before-after.png)
+
+**Misa 로컬 웹 GUI** (`misa gui`, `http://127.0.0.1:8765`):
+
+![Misa 로컬 웹 GUI 화면](docs/assets/gui-setup.png)
+
+> 샘플 영상 출처 및 라이선스 상세: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (`Video_Codec_Test_rush_hour_1080p25.y4m.webm`, CC0 1.0 Universal Public Domain Dedication).
+
 ### Misa 자체 GUI 실행
 
 저장소 루트에서 다음 명령을 실행하고 같은 PC에서 [Misa 열기](http://127.0.0.1:8765)를 선택한다.
