@@ -11,7 +11,8 @@ log = logging.getLogger(__name__)
 
 
 class MisaApplication:
-    def __init__(self, source, engine, outputs, frame_capacity=2):
+    def __init__(self, source, engine, outputs, frame_capacity=2,
+                 reconnect_attempts=0, reconnect_initial_delay=1.0, reconnect_max_delay=15.0):
         self.source, self.engine, self.outputs = source, engine, outputs
         self.frames = BoundedBuffer(frame_capacity)
         self.stop_event = Event()
@@ -19,6 +20,10 @@ class MisaApplication:
         self.session_id = uuid4()
         self.error = None
         self.processed = 0
+        self.reconnects = 0
+        self.reconnect_attempts = reconnect_attempts
+        self.reconnect_initial_delay = reconnect_initial_delay
+        self.reconnect_max_delay = reconnect_max_delay
         self.samples = deque(maxlen=1024)
 
     def stop(self):
@@ -26,11 +31,45 @@ class MisaApplication:
 
     def _capture(self):
         seq = 0
+        attempts = 0
+        delay = self.reconnect_initial_delay
         try:
             while not self.stop_event.is_set():
-                data = self.source.read()
+                try:
+                    data = self.source.read()
+                except Exception as exc:
+                    if self.stop_event.is_set():
+                        break
+                    if attempts >= self.reconnect_attempts:
+                        self.error = type(exc).__name__
+                        self.stop_event.set()
+                        break
+                    attempts += 1
+                    self.reconnects += 1
+                    self.state = "RECONNECTING"
+                    log.warning("input stream lost (%s); reconnecting %d/%d in %.1fs",
+                                type(exc).__name__, attempts, self.reconnect_attempts, delay)
+                    try:
+                        self.source.close()
+                    except Exception:
+                        pass
+                    if self.stop_event.wait(delay):
+                        break
+                    delay = min(self.reconnect_max_delay, delay * 2)
+                    try:
+                        self.source.open()
+                        self.state = "RUNNING"
+                    except Exception as reopen_exc:
+                        log.warning("input reconnect failed (%s)", type(reopen_exc).__name__)
+                        if attempts >= self.reconnect_attempts:
+                            self.error = type(reopen_exc).__name__
+                            self.stop_event.set()
+                            break
+                    continue
                 if data is None:
                     continue
+                attempts = 0
+                delay = self.reconnect_initial_delay
                 image, pts = data
                 self.frames.push(Frame(self.session_id, seq, image, pts))
                 seq += 1

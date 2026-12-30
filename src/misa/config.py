@@ -27,12 +27,23 @@ class InputConfig(Strict):
     uri: str = "rtsp://mediamtx:8554/input"
     latency_ms: int = Field(100, ge=0, le=10000)
     timeout_seconds: float = Field(10, gt=0, le=120)
+    reconnect_attempts: int = Field(5, ge=0, le=1000)
+    reconnect_initial_delay: float = Field(1.0, gt=0, le=60)
+    reconnect_max_delay: float = Field(15.0, gt=0, le=300)
     _uri = field_validator("uri")(rtsp)
+
+    @model_validator(mode="after")
+    def valid_reconnect(self):
+        if self.reconnect_max_delay < self.reconnect_initial_delay:
+            raise ValueError("reconnect_max_delay must be >= reconnect_initial_delay")
+        return self
 
 
 class VisionConfig(Strict):
     remote_url: str | None = None
     remote_token_env: str = "MISA_EYES_TOKEN"
+    remote_encoding: Literal["raw", "jpeg"] = "raw"
+    remote_jpeg_quality: int = Field(85, ge=1, le=100)
     model: str = "yolo26n.pt"
     device: str = "cpu"
     confidence: float = Field(0.15, ge=0, le=1)
@@ -61,13 +72,36 @@ class SegmentationConfig(Strict):
     model: str = "yolo26n-seg.pt"
     device: str = "cpu"
     confidence: float = Field(0.25, ge=0, le=1)
+    image_size: int = Field(640, ge=32, le=4096)
+
+
+def http_url(value: str) -> str:
+    try:
+        parsed = urlsplit(value)
+        if (parsed.scheme not in {"http", "https"} or not parsed.hostname
+                or parsed.username or parsed.password or parsed.query or parsed.fragment):
+            raise ValueError
+        _ = parsed.port
+    except ValueError:
+        raise ValueError("expected valid HTTP(S) URL without credentials") from None
+    if any(ord(c) < 32 for c in value):
+        raise ValueError("control characters in URL")
+    return value
+
+
+def is_loopback_url(value: str | None) -> bool:
+    if not value:
+        return False
+    host = (urlsplit(value).hostname or "").lower()
+    return host in {"127.0.0.1", "localhost", "::1"}
 
 
 class SemanticConfig(Strict):
     enabled: bool = False
     allow_external: bool = False
-    provider: Literal["openai", "gemini"] = "openai"
-    model: str = Field("gpt-4.1-mini", pattern=r"^[A-Za-z0-9._-]+$")
+    provider: Literal["openai", "gemini", "local"] = "openai"
+    base_url: str | None = None
+    model: str = Field("gpt-4.1-mini", pattern=r"^[A-Za-z0-9._:/-]+$")
     key_env: str = Field("OPENAI_API_KEY", pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
     prompt: str = "Describe visible objects and activities. Do not identify people."
     interval_seconds: float = Field(5, gt=0)
@@ -75,9 +109,19 @@ class SemanticConfig(Strict):
     timeout_seconds: float = Field(10, gt=0, le=30)
     queue_size: int = Field(1, ge=1, le=4)
 
+    @field_validator("base_url")
+    @classmethod
+    def valid_base_url(cls, value):
+        return http_url(value) if value is not None else None
+
     @model_validator(mode="after")
     def permission(self):
-        if self.enabled and not self.allow_external:
+        if self.provider == "local":
+            if self.enabled and not self.base_url:
+                raise ValueError("local semantic provider requires base_url")
+            if self.enabled and not is_loopback_url(self.base_url) and not self.allow_external:
+                raise ValueError("non-loopback semantic endpoint requires explicit allow_external")
+        elif self.enabled and not self.allow_external:
             raise ValueError("semantic API requires explicit allow_external")
         return self
 

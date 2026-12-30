@@ -18,14 +18,18 @@ log = logging.getLogger(__name__)
 CLOCK = Fraction(1, 90000)
 
 
-def jpeg(image, width=800):
+def jpeg_bytes(image, width=800):
     h, w = image.shape[:2]
     if w > width:
         image = cv2.resize(image, (width, max(1, round(h * width / w))), interpolation=cv2.INTER_AREA)
     ok, data = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 83])
     if not ok:
         raise ValueError("preview")
-    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+    return data.tobytes()
+
+
+def jpeg(image, width=800):
+    return "data:image/jpeg;base64," + base64.b64encode(jpeg_bytes(image, width)).decode("ascii")
 
 
 def overlay(result, layers):
@@ -115,21 +119,46 @@ def inspect(value):
 class LiveFrames:
     """The producer owns and closes its decoder even on a blocked network read."""
 
-    def __init__(self, uri, stop):
+    def __init__(self, uri, stop, *, reconnect_attempts=5, initial_delay=1.0, max_delay=15.0):
         self.uri, self.stop = uri, stop
+        self.reconnect_attempts = reconnect_attempts
+        self.initial_delay = initial_delay
+        self.max_delay = max_delay
+        self.reconnecting = False
+        self.reconnects = 0
         self.queue = BoundedBuffer(2)
         self.thread = Thread(target=self._capture, daemon=True)
 
     def _capture(self):
+        attempts = 0
+        delay = self.initial_delay
         try:
-            with source(self.uri) as (_, frames):
-                for frame in frames:
-                    if self.stop.is_set() or not self.queue.push((frame, time.monotonic_ns())):
-                        break
-        except (ValueError, OSError, RuntimeError, av.error.FFmpegError) as exc:
-            # Decoder diagnostics can contain credentials.
-            log.warning("Stream input closed (%s)", type(exc).__name__)
+            while not self.stop.is_set():
+                got_frame = False
+                try:
+                    with source(self.uri) as (_, frames):
+                        self.reconnecting = False
+                        for frame in frames:
+                            got_frame = True
+                            attempts = 0
+                            delay = self.initial_delay
+                            if self.stop.is_set() or not self.queue.push((frame, time.monotonic_ns())):
+                                return
+                except (ValueError, OSError, RuntimeError, av.error.FFmpegError) as exc:
+                    # Decoder diagnostics can contain credentials.
+                    log.warning("Stream input closed (%s)", type(exc).__name__)
+                if self.stop.is_set() or attempts >= self.reconnect_attempts:
+                    break
+                attempts += 1
+                self.reconnects += 1
+                self.reconnecting = True
+                log.warning("Reconnecting live stream %d/%d in %.1fs",
+                            attempts, self.reconnect_attempts, delay)
+                if self.stop.wait(delay):
+                    break
+                delay = min(self.max_delay, delay * 2) if not got_frame else self.initial_delay
         finally:
+            self.reconnecting = False
             self.queue.close()
 
     def __iter__(self):

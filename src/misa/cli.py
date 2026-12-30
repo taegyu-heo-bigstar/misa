@@ -51,9 +51,14 @@ def main(argv=None):
     from .shared_inference import RemoteDetectionMisa
     from .segmentation import YOLOSegMisa
     from .semantic import RemoteMisa, AsyncInferenceManager
-    provider = RemoteDetectionMisa(config.vision) if config.vision.remote_url else UltralyticsMisa(config.vision)
-    tracker = ByteTrackAdapter(config.vision.track_buffer) if config.vision.tracking else None
     segmenter = YOLOSegMisa(config.segmentation) if config.segmentation.enabled else None
+    if config.vision.remote_url:
+        provider = RemoteDetectionMisa(config.vision)
+    elif segmenter is not None:
+        provider = segmenter
+    else:
+        provider = UltralyticsMisa(config.vision)
+    tracker = ByteTrackAdapter(config.vision.track_buffer) if config.vision.tracking else None
     semantic = None
     if config.semantic.enabled:
         sc = config.semantic
@@ -70,7 +75,10 @@ def main(argv=None):
     app = MisaApplication(GStreamerInputAdapter(config.input),
                           PipelineEngine(provider, tracker, segmenter, semantic),
                           OutputRouter(adapters, config.output.queue_size),
-                          config.frame_queue_size)
+                          config.frame_queue_size,
+                          reconnect_attempts=config.input.reconnect_attempts,
+                          reconnect_initial_delay=config.input.reconnect_initial_delay,
+                          reconnect_max_delay=config.input.reconnect_max_delay)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: app.stop())
     with advertise("misa", __version__, ROLES["misa-cli"]["ringo.rtsp"]):

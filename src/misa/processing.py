@@ -64,7 +64,7 @@ class PipelineEngine:
 
     def initialize(self):
         self.provider.initialize()
-        if self.segmenter is not None:
+        if self.segmenter is not None and self.segmenter is not self.provider:
             self.segmenter.initialize()
         if self.semantic is not None:
             self.semantic.initialize()
@@ -82,15 +82,26 @@ class PipelineEngine:
             raise ValueError("out-of-order frame or wrong session")
         self._last = frame.sequence_number
         started = time.monotonic()
-        detections = self.provider.detect(frame)
+        unified = self.segmenter is self.provider and hasattr(self.provider, "detect_and_segment")
+        if unified:
+            detections, segmentations = self.provider.detect_and_segment(frame)
+        else:
+            detections = self.provider.detect(frame)
+            segmentations = []
         tracks = self.tracker.update(frame, detections) if self.tracker is not None else []
-        result = ProcessingResult(frame, self.provider.eye, detections, tracks, 0.)
-        if self.segmenter is not None:
+        result = ProcessingResult(frame, self.provider.eye, detections, tracks, 0., segmentations=segmentations)
+        if not unified and self.segmenter is not None:
             try:
                 result.segmentations = self.segmenter.segment(frame)
             except Exception as exc:
                 self.segmentation_errors += 1
                 logging.getLogger(__name__).warning("segmentation failed (%s)", type(exc).__name__)
+        if result.segmentations and tracks:
+            track_by_det = {str(t.detection_id): t.local_track_id for t in tracks if t.detection_id is not None}
+            for seg in result.segmentations:
+                det_id = seg.get("detection_id")
+                if det_id and det_id in track_by_det:
+                    seg["local_track_id"] = track_by_det[det_id]
         if self.semantic is not None:
             self.semantic.process(result)
         result.elapsed_ms = (time.monotonic() - started) * 1000
@@ -102,7 +113,7 @@ class PipelineEngine:
                 self.semantic.shutdown()
         finally:
             try:
-                if self.segmenter is not None:
+                if self.segmenter is not None and self.segmenter is not self.provider:
                     self.segmenter.shutdown()
             finally:
                 self.provider.shutdown()

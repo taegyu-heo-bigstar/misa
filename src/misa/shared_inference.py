@@ -7,7 +7,8 @@ from .domain import Detection,ShinigamiEye
 from .providers import DetectionMisa
 from ._product_version import ROLES
 
-MAX_BYTES=8*1024*1024
+MAX_PIXELS=4096*2160
+MAX_BYTES=MAX_PIXELS*3
 
 def eyes_contract_state(info):
     """Discovery is advisory. Only compare valid declarations from an Eyes service."""
@@ -71,13 +72,26 @@ class RemoteDetectionMisa(DetectionMisa):
     def detect(self,frame):
         import httpx
         a=np.ascontiguousarray(frame.data)
-        if a.ndim!=3 or a.shape[2]!=3 or a.dtype!=np.uint8 or a.nbytes>MAX_BYTES:
+        if (a.ndim!=3 or a.shape[2]!=3 or a.dtype!=np.uint8
+                or a.shape[0]*a.shape[1]>MAX_PIXELS or a.nbytes>MAX_BYTES):
             raise InferenceUnavailable("unsupported frame")
         request_id=uuid.uuid4().hex
+        encoding=getattr(self.config,"remote_encoding","raw")
+        if encoding=="jpeg":
+            import cv2
+            quality=getattr(self.config,"remote_jpeg_quality",85)
+            ok,encoded=cv2.imencode(".jpg",a,[cv2.IMWRITE_JPEG_QUALITY,int(quality)])
+            if not ok:
+                raise InferenceUnavailable("JPEG encoding failed")
+            payload=encoded.tobytes()
+            content_type="image/jpeg"
+        else:
+            payload=a.tobytes()
+            content_type="application/octet-stream"
         try:
-            r=self.client.post("/infer",content=a.tobytes(),headers={
+            r=self.client.post("/infer",content=payload,headers={
                 "X-Request-ID":request_id,"X-Client-ID":self.client_id,
-                "X-Width":str(a.shape[1]),"X-Height":str(a.shape[0]),"Content-Type":"application/octet-stream"})
+                "X-Width":str(a.shape[1]),"X-Height":str(a.shape[0]),"Content-Type":content_type})
             if r.status_code in (429,503,504):
                 raise InferenceUnavailable("Eyes busy or unavailable")
             r.raise_for_status()

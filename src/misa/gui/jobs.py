@@ -5,7 +5,7 @@ import logging
 import shutil
 import sqlite3
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
@@ -17,14 +17,15 @@ from uuid import uuid4
 import av
 from pydantic import Field, field_validator, model_validator
 
-from ..config import SegmentationConfig, SemanticConfig, Strict, VisionConfig, rtsp
+from ..buffer import BoundedBuffer
+from ..config import SegmentationConfig, SemanticConfig, Strict, VisionConfig, http_url, is_loopback_url, rtsp
 from ..domain import Frame
 from ..output import ImageOutputAdapter, MetadataOutputAdapter, SQLiteOutputAdapter
 from ..processing import ByteTrackAdapter, PipelineEngine
 from ..providers import UltralyticsMisa
 from ..segmentation import YOLOSegMisa
 from ..semantic import AsyncInferenceManager, RemoteMisa
-from .video import LiveFrames, VideoWriter, jpeg, overlay, source
+from .video import LiveFrames, VideoWriter, jpeg_bytes, overlay, source
 
 log = logging.getLogger(__name__)
 FILES = {
@@ -35,7 +36,7 @@ FILES = {
     "rtsp": None,
 }
 KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
-ACTIVE = {"starting", "running", "paused", "finishing"}
+ACTIVE = {"starting", "running", "reconnecting", "paused", "finishing"}
 RESERVE = 16 * 1024 * 1024
 
 
@@ -57,9 +58,10 @@ class Options(Strict):
     buffer: int = Field(30, ge=1, le=300)
     segment: bool = False
     seg_model: Literal["yolo26n-seg.pt", "yolo11n-seg.pt"] = "yolo26n-seg.pt"
-    semantic: Literal["openai", "gemini"] | None = None
+    semantic: Literal["openai", "gemini", "local"] | None = None
+    semantic_base_url: str | None = Field(None, max_length=2048)
     consent: bool = False
-    api_model: str = Field("gpt-4.1-mini", pattern=r"^[A-Za-z0-9._-]{1,100}$")
+    api_model: str = Field("gpt-4.1-mini", pattern=r"^[A-Za-z0-9._:/-]{1,100}$")
     seconds: int = Field(5, ge=1, le=3600)
     outputs: list[Literal["mp4", "jsonl", "sqlite", "images", "rtsp"]] = Field(min_length=1, max_length=5)
     layers: list[Literal["box", "label", "score", "track", "mask"]] = Field(
@@ -81,7 +83,11 @@ class Options(Strict):
 
     @model_validator(mode="after")
     def check(self):
-        if self.semantic and not self.consent:
+        if self.semantic == "local":
+            http_url(self.semantic_base_url or "")
+            if not is_loopback_url(self.semantic_base_url) and not self.consent:
+                raise ValueError("consent required")
+        elif self.semantic and not self.consent:
             raise ValueError("consent required")
         if "images" in self.outputs and (not self.images or ("mask" in self.images and not self.segment)):
             raise ValueError("check image formats")
@@ -98,28 +104,37 @@ def weights(name):
 
 
 def build_engine(settings):
-    vision = VisionConfig(
-        device=settings.device,
-        model=weights(settings.model),
-        confidence=settings.confidence,
-        tracking=settings.tracking,
-        image_size=settings.size,
-        track_buffer=settings.buffer,
-    )
-    provider = UltralyticsMisa(vision)
     tracker = ByteTrackAdapter(settings.buffer) if settings.tracking else None
     segmenter = None
     if settings.segment:
         segmenter = YOLOSegMisa(
-            SegmentationConfig(enabled=True, device=settings.device, model=weights(settings.seg_model))
+            SegmentationConfig(
+                enabled=True,
+                device=settings.device,
+                model=weights(settings.seg_model),
+                confidence=settings.confidence,
+                image_size=settings.size,
+            )
         )
+        provider = segmenter
+    else:
+        vision = VisionConfig(
+            device=settings.device,
+            model=weights(settings.model),
+            confidence=settings.confidence,
+            tracking=settings.tracking,
+            image_size=settings.size,
+            track_buffer=settings.buffer,
+        )
+        provider = UltralyticsMisa(vision)
     semantic = None
     if settings.semantic:
         config = SemanticConfig(
             enabled=True,
             allow_external=settings.consent,
             provider=settings.semantic,
-            key_env=KEYS[settings.semantic],
+            base_url=settings.semantic_base_url if settings.semantic == "local" else None,
+            key_env=KEYS.get(settings.semantic, "LOCAL_VLM_API_KEY"),
             interval_seconds=settings.seconds,
             model=settings.api_model,
         )
@@ -134,12 +149,16 @@ def atomic_write(folder, data):
 
 
 class Sink:
-    def __init__(self, key, folder, settings, fps):
+    def __init__(self, key, folder, settings, fps, *, async_mode=False):
         self.key = key
+        self.async_mode = async_mode
         name = FILES[key]
         self.final = folder / name if name else None
         self.tmp = folder / (name + ".part") if name else None
         self.state = {"status": "waiting", "count": 0}
+        self._lock = RLock()
+        self._queue = None
+        self._thread = None
         if key == "mp4":
             self.writer = VideoWriter(self.tmp, fps)
         elif key == "rtsp":
@@ -152,36 +171,78 @@ class Sink:
             self.writer = MetadataOutputAdapter(self.tmp)
         elif key == "sqlite":
             self.writer = SQLiteOutputAdapter(self.tmp)
+        if async_mode:
+            self._queue = BoundedBuffer(2)
+            self._thread = Thread(target=self._run, daemon=True, name=f"misa-sink-{key}")
+            self._thread.start()
 
-    def write(self, result, image, duration):
-        if self.state["status"] == "failed":
-            return
+    def _run(self):
+        while True:
+            item = self._queue.pop()
+            if item is None:
+                break
+            self._write_sync(*item)
+
+    def _write_sync(self, result, image, duration):
+        with self._lock:
+            if self.state["status"] == "failed":
+                return
         try:
             if self.key in ("mp4", "rtsp"):
                 self.writer.publish(image, result.frame.pts_ns, duration)
             else:
                 self.writer.publish(result)
-            self.state["status"] = "writing"
-            self.state["count"] += 1
+            with self._lock:
+                self.state["status"] = "writing"
+                self.state["count"] += 1
         except Exception as exc:  # noqa: BLE001 - isolate adapters and redact credentials
             log.warning("Writing %s failed (%s)", self.key, type(exc).__name__)
-            self.state["status"] = "failed"
-            self.state["error"] = (
-                "송출 주소와 서버 연결을 확인하세요."
-                if self.key == "rtsp"
-                else "출력 기록 실패 · 저장 공간과 형식을 확인하세요."
-            )
+            with self._lock:
+                self.state["status"] = "failed"
+                self.state["error"] = (
+                    "송출 주소와 서버 연결을 확인하세요."
+                    if self.key == "rtsp"
+                    else "출력 기록 실패 · 저장 공간과 형식을 확인하세요."
+                )
+            if self._queue is not None:
+                self._queue.close(discard=True)
+
+    def write(self, result, image, duration):
+        with self._lock:
+            if self.state["status"] == "failed":
+                return
+        if self._queue is not None:
+            self._queue.push((result, image, duration))
+        else:
+            self._write_sync(result, image, duration)
+
+    def snapshot_state(self):
+        with self._lock:
+            state = self.state.copy()
+        if self._queue is not None:
+            state["dropped"] = self._queue.dropped
+        return state
 
     def finish(self):
         try:
+            if self._queue is not None:
+                self._queue.close()
+            if self._thread is not None:
+                self._thread.join(timeout=10)
+                if self._thread.is_alive():
+                    with self._lock:
+                        self.state.update(status="failed", error="출력 종료 제한 시간을 초과했습니다.")
+                    return
             self.writer.close()
-            if self.state["status"] == "failed":
-                return
-            if not self.state["count"]:
+            with self._lock:
+                if self.state["status"] == "failed":
+                    return
+                count = self.state["count"]
+            if not count:
                 raise ValueError("empty output")
             if self.key == "mp4":
                 with av.open(str(self.tmp)) as check:
-                    if check.streams.video[0].frames != self.state["count"]:
+                    if check.streams.video[0].frames != count:
                         raise ValueError("incomplete video")
                     next(check.decode(video=0))
             elif self.key == "sqlite":
@@ -193,10 +254,12 @@ class Sink:
                     db.close()
             if self.final:
                 self.tmp.rename(self.final)
-            self.state["status"] = "done"
+            with self._lock:
+                self.state["status"] = "done"
         except Exception as exc:  # noqa: BLE001 - isolate adapters and redact credentials
             log.warning("Closing %s failed (%s)", self.key, type(exc).__name__)
-            self.state.update(status="failed", error="마무리 실패 · 저장 공간과 출력 상태를 확인하세요.")
+            with self._lock:
+                self.state.update(status="failed", error="마무리 실패 · 저장 공간과 출력 상태를 확인하세요.")
 
 
 class Job:
@@ -212,6 +275,8 @@ class Job:
         self.samples = deque(maxlen=1024)
         self.sinks = {}
         self.preview = None
+        self._preview_cache = OrderedDict()
+        self._live = None
         self.data = {
             "id": self.uid.hex,
             "name": settings.name,
@@ -222,18 +287,35 @@ class Job:
             "state": "starting",
             "frames": 0,
             "dropped": 0,
+            "reconnects": 0,
             "position": 0,
             "fps": 0,
             "p95": None,
             "error": "",
             "outputs": {k: {"status": "waiting"} for k in settings.outputs},
-            "settings": settings.model_dump(exclude={"token", "destination", "consent", "semantic"}),
+            "settings": settings.model_dump(
+                exclude={"token", "destination", "consent", "semantic", "semantic_base_url"}
+            ),
         }
         atomic_write(self.folder, self.data)
+
+    def preview_image(self, kind, frame_id=""):
+        with self.lock:
+            if frame_id and frame_id in self._preview_cache:
+                return self._preview_cache[frame_id].get(kind)
+            if self._preview_cache:
+                latest = next(reversed(self._preview_cache.values()))
+                return latest.get(kind)
+            return None
 
     def snapshot(self, after=None):
         with self.lock:
             data = self.data.copy()
+            live = self._live
+            if live is not None:
+                data["reconnects"] = getattr(live, "reconnects", 0)
+                if getattr(live, "reconnecting", False) and data["state"] in ("starting", "running"):
+                    data["state"] = "reconnecting"
             if self.preview and after != self.preview["frame_id"]:
                 data["preview"] = self.preview
             return data
@@ -258,88 +340,107 @@ class Job:
                 raise ValueError
 
     def output_states(self):
-        return {k: s.state.copy() for k, s in self.sinks.items()}
+        return {k: s.snapshot_state() for k, s in self.sinks.items()}
 
     def process(self, engine):
         live = None if self.local else LiveFrames(self.source, self.stop)
+        self._live = live
         context = source(self.source) if self.local else nullcontext((None, iter(live)))
-        with context as (_, frames):
-            start = time.monotonic()
-            first = None
-            last_preview = last_save = 0
-            i = 0
-            fps = self.data["info"]["fps"]
-            while not self.stop.is_set():
-                if self.pause.is_set():
-                    self.update(state="paused")
-                    held = time.monotonic()
-                    while self.pause.is_set() and not self.stop.wait(0.08):
-                        pass
-                    start += time.monotonic() - held
-                    if self.stop.is_set():
-                        break
-                try:
-                    item = next(frames)
-                except StopIteration:
-                    if self.stop.is_set():
-                        break
+        try:
+            with context as (_, frames):
+                start = time.monotonic()
+                first = None
+                last_preview = last_save = 0
+                i = 0
+                p95 = None
+                fps = self.data["info"]["fps"]
+                while not self.stop.is_set():
+                    if self.pause.is_set():
+                        self.update(state="paused")
+                        held = time.monotonic()
+                        while self.pause.is_set() and not self.stop.wait(0.08):
+                            pass
+                        start += time.monotonic() - held
+                        if self.stop.is_set():
+                            break
+                    try:
+                        item = next(frames)
+                    except StopIteration:
+                        if self.stop.is_set():
+                            break
+                        if (
+                            self.local
+                            and i
+                            and (not self.data["info"]["count"] or i == self.data["info"]["count"])
+                        ):
+                            return True
+                        raise ValueError("unexpected end")
+                    if self.local:
+                        raw = item
+                        timestamp = round(raw.pts * raw.time_base * 1_000_000_000)
+                    else:
+                        raw, timestamp = item
+                    if first is None:
+                        first = timestamp
+                        start = time.monotonic()
+                    pts = timestamp - first
+                    duration = round(raw.duration * raw.time_base * 1e9) if raw.duration else round(1e9 / fps)
                     if (
                         self.local
-                        and i
-                        and (not self.data["info"]["count"] or i == self.data["info"]["count"])
+                        and "rtsp" in self.sinks
+                        and self.sinks["rtsp"].snapshot_state()["status"] != "failed"
+                        and self.stop.wait(max(0, start + pts / 1e9 - time.monotonic()))
                     ):
-                        return True
-                    raise ValueError("unexpected end")
-                if self.local:
-                    raw = item
-                    timestamp = round(raw.pts * raw.time_base * 1_000_000_000)
-                else:
-                    raw, timestamp = item
-                if first is None:
-                    first = timestamp
-                    start = time.monotonic()
-                pts = timestamp - first
-                duration = round(raw.duration * raw.time_base * 1e9) if raw.duration else round(1e9 / fps)
-                if (
-                    self.local
-                    and "rtsp" in self.sinks
-                    and self.sinks["rtsp"].state["status"] != "failed"
-                    and self.stop.wait(max(0, start + pts / 1e9 - time.monotonic()))
-                ):
-                    break
-                frame = Frame(self.uid, i, raw.to_ndarray(format="bgr24"), pts)
-                result = engine.execute(frame)
-                image = overlay(result, self.settings.layers)
-                self.samples.append((time.monotonic() - frame.received_monotonic) * 1000)
-                for sink in self.sinks.values():
-                    sink.write(result, image, duration)
-                now = time.monotonic()
-                i += 1
-                if now - last_preview >= 0.18 or i == self.data["info"]["count"]:
-                    meta = json.loads(json.dumps(result.metadata(), default=str))
-                    meta.update(original=jpeg(frame.data), processed=jpeg(image))
+                        break
+                    frame = Frame(self.uid, i, raw.to_ndarray(format="bgr24"), pts)
+                    result = engine.execute(frame)
+                    image = overlay(result, self.settings.layers)
+                    self.samples.append((time.monotonic() - frame.received_monotonic) * 1000)
+                    for sink in self.sinks.values():
+                        sink.write(result, image, duration)
+                    now = time.monotonic()
+                    i += 1
+                    refresh_preview = now - last_preview >= 0.18 or i == self.data["info"]["count"] or p95 is None
+                    if refresh_preview:
+                        meta = json.loads(json.dumps(result.metadata(), default=str))
+                        fid = meta["frame_id"]
+                        images = {"original": jpeg_bytes(frame.data), "processed": jpeg_bytes(image)}
+                        meta.update(
+                            original=f"/api/preview/{self.uid.hex}/original.jpg?f={fid}",
+                            processed=f"/api/preview/{self.uid.hex}/processed.jpg?f={fid}",
+                        )
+                        p95 = round(sorted(self.samples)[int((len(self.samples) - 1) * 0.95)], 1)
+                        with self.lock:
+                            self._preview_cache[fid] = images
+                            while len(self._preview_cache) > 8:
+                                self._preview_cache.popitem(last=False)
+                            self.preview = meta
+                        last_preview = now
+                    outputs = self.output_states()
+                    stats = {
+                        "frames": i,
+                        "position": (pts + duration) / 1e9,
+                        "fps": round(i / max(0.001, now - start), 1),
+                        "dropped": live.queue.dropped if live else 0,
+                        "reconnects": getattr(live, "reconnects", 0) if live else 0,
+                        "p95": p95,
+                        "outputs": outputs,
+                        "segmentation_errors": engine.segmentation_errors,
+                        "semantic_errors": engine.semantic.errors if engine.semantic else 0,
+                    }
                     with self.lock:
-                        self.preview = meta
-                    last_preview = now
-                stats = {
-                    "frames": i,
-                    "position": (pts + duration) / 1e9,
-                    "fps": round(i / max(0.001, now - start), 1),
-                    "dropped": live.queue.dropped if live else 0,
-                    "p95": round(sorted(self.samples)[int((len(self.samples) - 1) * 0.95)], 1),
-                    "outputs": self.output_states(),
-                    "segmentation_errors": engine.segmentation_errors,
-                    "semantic_errors": engine.semantic.errors if engine.semantic else 0,
-                }
-                with self.lock:
-                    self.update(state="finishing" if self.stop.is_set() else "running", **stats)
-                if all(s.state["status"] == "failed" for s in self.sinks.values()):
-                    raise OSError("all outputs failed")
-                if now - last_save > 3:
-                    if shutil.disk_usage(self.folder).free < RESERVE:
-                        raise BufferError("low storage")
-                    self.persist()
-                    last_save = now
+                        self.update(state="finishing" if self.stop.is_set() else "running", **stats)
+                    if all(s["status"] == "failed" for s in outputs.values()):
+                        raise OSError("all outputs failed")
+                    if now - last_save > 3:
+                        if shutil.disk_usage(self.folder).free < RESERVE:
+                            raise BufferError("low storage")
+                        self.persist()
+                        last_save = now
+        finally:
+            if live is not None:
+                self.update(reconnects=getattr(live, "reconnects", 0))
+            self._live = None
         return False
 
     def persist(self):
@@ -358,7 +459,9 @@ class Job:
             engine.initialize()
             stage = "영상 처리 실패 · 입력 파일, 코덱 또는 모델을 확인하세요."
             for key in self.settings.outputs:
-                self.sinks[key] = Sink(key, self.folder, self.settings, self.data["info"]["fps"])
+                self.sinks[key] = Sink(
+                    key, self.folder, self.settings, self.data["info"]["fps"], async_mode=not self.local
+                )
             complete = self.process(engine)
         except BufferError:
             error = "저장 공간 부족으로 중단했습니다. 공간을 확보한 뒤 새 분석을 시작하세요."
@@ -391,7 +494,7 @@ class Job:
                 error = error or "저장되거나 송출된 결과가 없습니다."
             elif (
                 success < len(outputs)
-                or self.data["dropped"]
+                or (self.local and self.data["dropped"])
                 or self.data.get("segmentation_errors")
                 or self.data.get("semantic_errors")
             ):

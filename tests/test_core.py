@@ -176,3 +176,125 @@ def test_sqlite_snapshot(tmp_path):
     assert row[0] == str(result.frame.frame_id)
     assert json.loads(row[1])["misa_id"] == "test"
     engine.shutdown()
+
+
+def test_unified_single_pass_segmentation_and_track_linkage():
+    from misa.domain import TrackObservation
+    from misa.processing import Tracker
+
+    class UnifiedSeg(DetectionMisa):
+        eye = ShinigamiEye("fake-seg.pt", "ultralytics", "segmentation")
+        def __init__(self):
+            self.inits = 0
+            self.calls = 0
+            self.shutdowns = 0
+        def initialize(self):
+            self.inits += 1
+        def detect(self, frame):
+            raise AssertionError("should use single-pass detect_and_segment")
+        def detect_and_segment(self, frame):
+            self.calls += 1
+            det = Detection((1., 2., 10., 12.), 0, "person", 0.95)
+            seg = {"detection_id": str(det.detection_id), "polygon": [[1, 2], [10, 2], [10, 12]]}
+            return [det], [seg]
+        def shutdown(self):
+            self.shutdowns += 1
+
+    class FakeTracker(Tracker):
+        def reset(self): pass
+        def update(self, frame, detections):
+            return [TrackObservation(7, d.box, d.class_id, d.confidence, d.detection_id, uuid4())
+                    for d in detections]
+
+    seg = UnifiedSeg()
+    engine = PipelineEngine(seg, tracker=FakeTracker(), segmenter=seg)
+    engine.initialize()
+    res = engine.execute(frame())
+    assert seg.inits == 1 and seg.calls == 1
+    assert len(res.detections) == 1 and len(res.segmentations) == 1
+    assert res.segmentations[0]["detection_id"] == str(res.detections[0].detection_id)
+    assert res.segmentations[0]["local_track_id"] == 7
+    engine.shutdown()
+    assert seg.shutdowns == 1
+
+
+def test_application_reconnect_recovers_and_exhausts():
+    from misa.application import MisaApplication
+    from misa.output import OutputRouter
+
+    class FlakySource:
+        def __init__(self, fail_times):
+            self.opens = 0
+            self.reads = 0
+            self.fail_times = fail_times
+        def open(self):
+            self.opens += 1
+        def read(self):
+            self.reads += 1
+            if self.reads <= self.fail_times:
+                raise ConnectionError("lost")
+            if self.reads == self.fail_times + 2:
+                app.stop()
+                return None
+            return np.zeros((16, 16, 3), dtype=np.uint8), self.reads * 1000
+        def close(self):
+            pass
+
+    class NullSink:
+        def __init__(self):
+            self.count = 0
+        def publish(self, item):
+            self.count += 1
+        def close(self):
+            pass
+
+    src = FlakySource(fail_times=1)
+    sink = NullSink()
+    app = MisaApplication(src, PipelineEngine(FakeMisa()), OutputRouter([sink]),
+                          reconnect_attempts=2, reconnect_initial_delay=0.01, reconnect_max_delay=0.02)
+    assert app.run() == 0
+    assert app.reconnects == 1 and app.processed == 1 and sink.count == 1
+
+    # Exhausting reconnect attempts returns failure exit code.
+    bad_src = FlakySource(fail_times=10)
+    app2 = MisaApplication(bad_src, PipelineEngine(FakeMisa()), OutputRouter([NullSink()]),
+                           reconnect_attempts=1, reconnect_initial_delay=0.01, reconnect_max_delay=0.02)
+    assert app2.run() == 1
+    assert app2.reconnects == 1
+
+
+def test_local_vlm_config_and_chat_completions():
+    import httpx
+    from misa.config import SemanticConfig
+    from misa.semantic import RemoteMisa
+
+    # Loopback local VLM does not require allow_external.
+    cfg = SemanticConfig(enabled=True, provider="local", base_url="http://127.0.0.1:11434/v1", model="qwen2.5vl:7b")
+    assert cfg.base_url == "http://127.0.0.1:11434/v1"
+
+    # Non-loopback local VLM still requires explicit allow_external.
+    with pytest.raises(ValidationError):
+        SemanticConfig(enabled=True, provider="local", base_url="http://10.0.0.5:11434/v1")
+
+    # Embedded credentials in base_url are rejected.
+    with pytest.raises(ValidationError):
+        SemanticConfig(enabled=True, provider="local", base_url="http://user:pass@127.0.0.1:11434/v1")
+
+    seen = {}
+    def handler(request):
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "one person walking"}}]})
+
+    misa = RemoteMisa(cfg)
+    misa.initialize()
+    misa.client.close()
+    misa.client = httpx.Client(transport=httpx.MockTransport(handler))
+    try:
+        out = misa.analyze(np.zeros((16, 16, 3), dtype=np.uint8))
+        assert out == "one person walking"
+        assert seen["url"] == "http://127.0.0.1:11434/v1/chat/completions"
+        assert seen["body"]["model"] == "qwen2.5vl:7b"
+    finally:
+        misa.shutdown()
+

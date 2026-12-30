@@ -15,7 +15,7 @@ from .config import load_config
 from .version import VERSION, metadata
 from .domain import Frame
 from .providers import UltralyticsMisa
-from .shared_inference import MAX_BYTES
+from .shared_inference import MAX_BYTES, MAX_PIXELS
 
 class EyesQueue:
     def __init__(self,provider,capacity=16,queue_wait=0.5):
@@ -109,18 +109,32 @@ def create_app(provider,model,token,capacity=16):
             height=int(request.headers["x-height"])
             cid=request.headers["x-client-id"]
             rid=request.headers["x-request-id"]
-            if not 0<width<=4096 or not 0<height<=4096 or not 0<len(cid)<=128 or not 0<len(rid)<=128 or width*height*3>MAX_BYTES:
+            if (not 0<width<=4096 or not 0<height<=4096 or width*height>MAX_PIXELS
+                    or not 0<len(cid)<=128 or not 0<len(rid)<=128 or width*height*3>MAX_BYTES):
                 raise ValueError()
         except (KeyError,ValueError):
             raise HTTPException(422,"invalid frame metadata")
+        content_type=request.headers.get("content-type","application/octet-stream").split(";")[0].strip().lower()
+        if content_type not in ("","application/octet-stream","image/jpeg"):
+            raise HTTPException(415,"unsupported media type")
+        limit=MAX_BYTES if content_type=="image/jpeg" else width*height*3
         data=bytearray()
         async for chunk in request.stream():
-            if len(data)+len(chunk)>width*height*3:
+            if len(data)+len(chunk)>limit:
                 raise HTTPException(413,"frame too large")
             data.extend(chunk)
-        if len(data)!=width*height*3:
-            raise HTTPException(422,"frame length mismatch")
-        frame=Frame(uuid4(),0,np.frombuffer(data,dtype=np.uint8).reshape(height,width,3))
+        if content_type=="image/jpeg":
+            if not data:
+                raise HTTPException(422,"empty jpeg frame")
+            import cv2
+            image=cv2.imdecode(np.frombuffer(data,dtype=np.uint8),cv2.IMREAD_COLOR)
+            if image is None or image.shape!=(height,width,3):
+                raise HTTPException(422,"invalid jpeg frame")
+        else:
+            if len(data)!=width*height*3:
+                raise HTTPException(422,"frame length mismatch")
+            image=np.frombuffer(data,dtype=np.uint8).reshape(height,width,3)
+        frame=Frame(uuid4(),0,image)
         future=q.submit(cid,frame)
         try:
             result=await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(future)),timeout=2.5)
