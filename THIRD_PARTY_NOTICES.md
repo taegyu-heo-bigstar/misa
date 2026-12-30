@@ -1,4 +1,4 @@
-# Third-party notices — 0.0.1
+# Third-party notices — 0.0.2
 
 Project license: AGPL-3.0. Dependencies and models retain their own licenses. This list is preliminary, not a complete SBOM or compliance audit.
 

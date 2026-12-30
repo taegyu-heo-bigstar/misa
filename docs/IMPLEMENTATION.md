@@ -1,4 +1,4 @@
-# Implementation status — 0.0.1
+# Implementation status — 0.0.2
 
 Development preview on dev. The SRS and design documents remain target specifications, not claims of verified implementation.
 

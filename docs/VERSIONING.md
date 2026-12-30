@@ -1,6 +1,6 @@
 # Misa version management — VMC-001
 
-Root `VERSION` is 0.0.1. `python scripts/sync-version.py --write` synchronizes approved changes; check mode gates CI. `misa --version`, `misa.__version__`, package metadata and `misa version --json` report version without loading a model. CLI metadata identifies the CLI, not a running Eyes process. Eyes `GET /version` requires the existing bearer token and remains inside the private network.
+Root `VERSION` is 0.0.2. `python scripts/sync-version.py --write` synchronizes approved changes; check mode gates CI. `misa --version`, `misa.__version__`, package metadata and `misa version --json` report version without loading a model. CLI metadata identifies the CLI, not a running Eyes process. Eyes `GET /version` requires the existing bearer token and remains inside the private network.
 
 ```sh
 python scripts/build-version.py --profile gui

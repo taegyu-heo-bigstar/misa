@@ -10,7 +10,7 @@ RUN python3 -m venv --system-site-packages /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 
-ARG PROJECT_VERSION=0.0.1
+ARG PROJECT_VERSION=0.0.2
 ARG VCS_REVISION=
 ARG VCS_DIRTY=unknown
 LABEL org.opencontainers.image.version="${PROJECT_VERSION}" \

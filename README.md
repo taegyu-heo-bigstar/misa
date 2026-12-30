@@ -6,7 +6,7 @@
 
 [단일 PC 영상 분석 · Ringo 연동과 공유 Eyes](docs/SINGLE-HOST.ko.md) · [Misa GUI와 CLI 화면 정의](docs/design/UID.md) · [설계 문서와 다이어그램](docs/README.md)
 
-## v0.0.1 — development preview
+## v0.0.2 — development preview
 
 Single-input video analysis with a local web GUI for MP4 and RTSP, and an RTSP engine CLI. See [design documents](docs/README.md) and [implementation status](docs/IMPLEMENTATION.md).
 
