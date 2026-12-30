@@ -266,6 +266,7 @@ def test_live_dropped_frames_done_and_binary_previews(tmp_path, video, monkeypat
         proc = c.get(st["preview"]["processed"])
         assert orig.status_code == 200 and orig.headers["content-type"] == "image/jpeg"
         assert orig.content[:2] == b"\xff\xd8" and proc.content[:2] == b"\xff\xd8"
+        assert c.get(f"/api/preview/{uid}/processed.jpg?f=evicted-frame-id").status_code == 404
         assert c.post(f"/api/jobs/{uid}/stop").is_success
         done = finished(c)
         assert done["state"] == "done" and done["dropped"] == 7 and done["reconnects"] == 1

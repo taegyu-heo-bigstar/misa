@@ -575,7 +575,10 @@ function renderMonitor() {
     Object.entries(j.outputs)
       .map(
         ([k, v]) =>
-          k.toUpperCase() + " " + (k === "rtsp" && v.status === "writing" ? "송출 중" : states[v.status]),
+          k.toUpperCase() +
+          " " +
+          (k === "rtsp" && v.status === "writing" ? "송출 중" : states[v.status]) +
+          (v.dropped ? " (폐기 " + v.dropped + ")" : ""),
       )
       .join(" · "),
   );
@@ -683,9 +686,16 @@ $("objects").onclick = $("processed").onclick = (e) => {
   );
   for (const a of p.analyses) add(info, "p", "전체 화면 분석 #" + a.sequence_number + " · " + a.text);
   const index = e.target.id === "processed" ? hit(e, p) : 0;
-  focusImage = new Image();
-  focusImage.onload = () => pick(Math.max(0, index));
-  focusImage.src = p.processed;
+  const loaded = $("processed");
+  if ($("original").dataset.frame === p.frame_id && loaded.complete && loaded.naturalWidth > 0) {
+    focusImage = loaded;
+    pick(Math.max(0, index));
+  } else {
+    focusImage = new Image();
+    focusImage.onload = () => pick(Math.max(0, index));
+    focusImage.onerror = () => text("detailStatus", "미리보기 캐시가 만료되었습니다. 모니터로 돌아가세요.");
+    focusImage.src = p.processed;
+  }
   detailStatus();
 };
 function detailStatus() {

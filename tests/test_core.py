@@ -248,12 +248,22 @@ def test_application_reconnect_recovers_and_exhausts():
         def close(self):
             pass
 
+    class CountingTracker:
+        def __init__(self):
+            self.resets = 0
+        def reset(self):
+            self.resets += 1
+        def update(self, frame, detections):
+            return []
+
     src = FlakySource(fail_times=1)
     sink = NullSink()
-    app = MisaApplication(src, PipelineEngine(FakeMisa()), OutputRouter([sink]),
+    tracker = CountingTracker()
+    app = MisaApplication(src, PipelineEngine(FakeMisa(), tracker=tracker), OutputRouter([sink]),
                           reconnect_attempts=2, reconnect_initial_delay=0.01, reconnect_max_delay=0.02)
     assert app.run() == 0
     assert app.reconnects == 1 and app.processed == 1 and sink.count == 1
+    assert tracker.resets == 2  # initial reset + post-reconnect reset
 
     # Exhausting reconnect attempts returns failure exit code.
     bad_src = FlakySource(fail_times=10)

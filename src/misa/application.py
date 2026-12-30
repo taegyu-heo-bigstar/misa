@@ -93,10 +93,15 @@ class MisaApplication:
             capture = Thread(target=self._capture, name="capture", daemon=True)
             capture.start()
             self.state = "RUNNING"
+            seen_reconnects = 0
             while not self.stop_event.is_set():
                 frame = self.frames.pop(timeout=0.2)
                 if frame is None:
                     continue
+                if self.reconnects > seen_reconnects:
+                    seen_reconnects = self.reconnects
+                    if getattr(self.engine, "tracker", None) is not None:
+                        self.engine.tracker.reset()
                 from .shared_inference import InferenceUnavailable
                 try:
                     result = self.engine.execute(frame)

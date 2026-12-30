@@ -301,8 +301,9 @@ class Job:
 
     def preview_image(self, kind, frame_id=""):
         with self.lock:
-            if frame_id and frame_id in self._preview_cache:
-                return self._preview_cache[frame_id].get(kind)
+            if frame_id:
+                entry = self._preview_cache.get(frame_id)
+                return entry.get(kind) if entry else None
             if self._preview_cache:
                 latest = next(reversed(self._preview_cache.values()))
                 return latest.get(kind)
@@ -351,6 +352,7 @@ class Job:
                 start = time.monotonic()
                 first = None
                 last_preview = last_save = 0
+                last_reconnects = 0
                 i = 0
                 p95 = None
                 fps = self.data["info"]["fps"]
@@ -380,6 +382,11 @@ class Job:
                         timestamp = round(raw.pts * raw.time_base * 1_000_000_000)
                     else:
                         raw, timestamp = item
+                        cur_reconnects = getattr(live, "reconnects", 0)
+                        if cur_reconnects > last_reconnects:
+                            last_reconnects = cur_reconnects
+                            if engine.tracker is not None:
+                                engine.tracker.reset()
                     if first is None:
                         first = timestamp
                         start = time.monotonic()
@@ -412,7 +419,7 @@ class Job:
                         p95 = round(sorted(self.samples)[int((len(self.samples) - 1) * 0.95)], 1)
                         with self.lock:
                             self._preview_cache[fid] = images
-                            while len(self._preview_cache) > 8:
+                            while len(self._preview_cache) > 16:
                                 self._preview_cache.popitem(last=False)
                             self.preview = meta
                         last_preview = now
