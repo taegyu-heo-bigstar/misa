@@ -123,10 +123,18 @@ class ImageOutputAdapter:
             points = np.asarray(segmentation["polygon"], dtype=np.int32)
             if len(points) < 3:
                 continue
-            mask = np.zeros((h, w), dtype=np.uint8)
-            cv2.fillPoly(mask, [points], 255)
-            bgra = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
-            bgra[:,:,3] = mask
+            points = points.copy()
+            points[:, 0] = np.clip(points[:, 0], 0, w - 1)
+            points[:, 1] = np.clip(points[:, 1], 0, h - 1)
+            x1, y1 = int(points[:, 0].min()), int(points[:, 1].min())
+            x2, y2 = int(points[:, 0].max()) + 1, int(points[:, 1].max()) + 1
+            if x2 <= x1 or y2 <= y1:
+                continue
+            shifted = points - np.array([x1, y1], dtype=np.int32)
+            mask = np.zeros((y2 - y1, x2 - x1), dtype=np.uint8)
+            cv2.fillPoly(mask, [shifted], 255)
+            bgra = cv2.cvtColor(image[y1:y2, x1:x2], cv2.COLOR_BGR2BGRA)
+            bgra[:, :, 3] = mask
             if not cv2.imwrite(str(folder / f"mask-{idx}.png"), bgra):
                 raise OSError("mask image write failed")
 
@@ -135,32 +143,100 @@ class ImageOutputAdapter:
 
 
 class SQLiteOutputAdapter:
-    """Optional frame-result snapshot store, not the complete logical ERD."""
-    def __init__(self, path):
+    """Optional frame-result snapshot and indexed detection store with batched commits."""
+    def __init__(self, path, *, batch_size=30, flush_interval=0.5):
         self.path = Path(path)
+        self.batch_size = max(1, int(batch_size))
+        self.flush_interval = float(flush_interval)
         self.connection = None
+        self._pending = 0
+        self._last_flush = 0.0
+
+    def _open(self):
+        import sqlite3
+        import time
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.connection = sqlite3.connect(self.path)
+        self.connection.execute("PRAGMA journal_mode=WAL")
+        self.connection.execute("PRAGMA synchronous=NORMAL")
+        self.connection.execute(
+            "CREATE TABLE IF NOT EXISTS frame_result ("
+            "frame_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, "
+            "sequence_number INTEGER NOT NULL, payload TEXT NOT NULL, "
+            "UNIQUE(session_id, sequence_number))"
+        )
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_frame_result_session_seq "
+            "ON frame_result(session_id, sequence_number)"
+        )
+        self.connection.execute(
+            "CREATE TABLE IF NOT EXISTS detection_event ("
+            "detection_id TEXT PRIMARY KEY, frame_id TEXT NOT NULL, "
+            "session_id TEXT NOT NULL, sequence_number INTEGER NOT NULL, "
+            "pts_ns INTEGER, class_id INTEGER NOT NULL, class_name TEXT NOT NULL, "
+            "confidence REAL NOT NULL, local_track_id INTEGER, "
+            "x1 REAL NOT NULL, y1 REAL NOT NULL, x2 REAL NOT NULL, y2 REAL NOT NULL)"
+        )
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_detection_event_session_class "
+            "ON detection_event(session_id, class_name)"
+        )
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_detection_event_session_track "
+            "ON detection_event(session_id, local_track_id)"
+        )
+        self.connection.commit()
+        self._last_flush = time.monotonic()
 
     def publish(self, result):
-        import sqlite3
+        import time
         if self.connection is None:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.connection = sqlite3.connect(self.path)
-            self.connection.execute("PRAGMA journal_mode=WAL")
-            self.connection.execute(
-                "CREATE TABLE IF NOT EXISTS frame_result ("
-                "frame_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, "
-                "sequence_number INTEGER NOT NULL, payload TEXT NOT NULL, "
-                "UNIQUE(session_id, sequence_number))"
-            )
+            self._open()
         frame = result.frame
-        with self.connection:
-            self.connection.execute(
-                "INSERT OR REPLACE INTO frame_result VALUES (?, ?, ?, ?)",
-                (str(frame.frame_id), str(frame.session_id), frame.sequence_number,
-                 json.dumps(result.metadata(), default=str, allow_nan=False)),
+        frame_id = str(frame.frame_id)
+        session_id = str(frame.session_id)
+        self.connection.execute(
+            "INSERT OR REPLACE INTO frame_result VALUES (?, ?, ?, ?)",
+            (frame_id, session_id, frame.sequence_number,
+             json.dumps(result.metadata(), default=str, allow_nan=False)),
+        )
+        if result.detections:
+            tracks = {t.detection_id: t.local_track_id for t in result.tracks if t.detection_id is not None}
+            rows = [
+                (
+                    str(d.detection_id),
+                    frame_id,
+                    session_id,
+                    frame.sequence_number,
+                    frame.pts_ns,
+                    d.class_id,
+                    d.class_name,
+                    d.confidence,
+                    tracks.get(d.detection_id),
+                    d.box[0],
+                    d.box[1],
+                    d.box[2],
+                    d.box[3],
+                )
+                for d in result.detections
+            ]
+            self.connection.executemany(
+                "INSERT OR REPLACE INTO detection_event VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                rows,
             )
+        self._pending += 1
+        now = time.monotonic()
+        if self._pending >= self.batch_size or now - self._last_flush >= self.flush_interval:
+            self.connection.commit()
+            self._pending = 0
+            self._last_flush = now
 
     def close(self):
         if self.connection is not None:
-            self.connection.close()
-            self.connection = None
+            try:
+                if self._pending:
+                    self.connection.commit()
+                    self._pending = 0
+            finally:
+                self.connection.close()
+                self.connection = None

@@ -45,6 +45,14 @@ class RemoteMisa(SemanticMisa):
     def initialize(self):
         import httpx
         key = os.environ.get(self.config.key_env)
+        if self.config.provider == "local":
+            if not self.config.base_url:
+                raise RuntimeError("local semantic base_url missing")
+            headers = {"Authorization": "Bearer " + key} if key else {}
+            self.client = httpx.Client(
+                headers=headers, timeout=self.config.timeout_seconds, trust_env=False
+            )
+            return
         if not key:
             raise RuntimeError("semantic API credential missing")
         if self.config.provider == "openai":
@@ -59,8 +67,34 @@ class RemoteMisa(SemanticMisa):
         if not ok:
             raise RuntimeError("JPEG encoding failed")
         data = base64.b64encode(encoded.tobytes()).decode("ascii")
-        if self.config.provider == "openai":
-            response = self.client.post("https://api.openai.com/v1/responses", json={
+        if self.config.provider == "local":
+            endpoint = self.config.base_url.rstrip("/") + "/chat/completions"
+            response = self.client.post(endpoint, json={
+                "model": self.config.model,
+                "messages": [{"role": "user", "content": [
+                    {"type": "text", "text": self.config.prompt},
+                    {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + data}},
+                ]}],
+                "max_tokens": 512,
+            })
+            response.raise_for_status()
+            parts = []
+            for choice in response.json().get("choices", []):
+                content = choice.get("message", {}).get("content")
+                if isinstance(content, str) and content.strip():
+                    parts.append(content)
+                elif isinstance(content, list):
+                    parts.extend(
+                        item["text"] for item in content
+                        if isinstance(item, dict) and item.get("type") == "text" and item.get("text")
+                    )
+        elif self.config.provider == "openai":
+            endpoint = (
+                self.config.base_url.rstrip("/") + "/responses"
+                if self.config.base_url
+                else "https://api.openai.com/v1/responses"
+            )
+            response = self.client.post(endpoint, json={
                 "model": self.config.model,
                 "input": [{"role": "user", "content": [
                     {"type": "input_text", "text": self.config.prompt},

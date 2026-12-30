@@ -14,7 +14,7 @@ from uuid import uuid4
 import av
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
@@ -108,6 +108,27 @@ def recover(root):
         atomic_write(folder, data)
 
 
+def prune(root):
+    raw = os.getenv("MISA_GUI_MAX_SESSIONS", "").strip()
+    if not raw:
+        return
+    try:
+        limit = int(raw)
+    except ValueError:
+        return
+    if limit < 1:
+        return
+    completed = [
+        (folder, data)
+        for folder, data in history(root)
+        if data.get("state") not in ACTIVE
+    ]
+    completed.sort(key=lambda pair: pair[1].get("created", ""), reverse=True)
+    for folder, _ in completed[limit:]:
+        if not folder.is_symlink() and folder.resolve().is_relative_to(root):
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def create_app(root="output/gui", factory=build_engine):
     root = Path(root).resolve()
     drafts = {}
@@ -145,6 +166,7 @@ def create_app(root="output/gui", factory=build_engine):
             for path in root.glob(".upload-*.mp4"):
                 path.unlink()
             recover(root)
+            prune(root)
             cleaner = asyncio.create_task(cleanup())
             try:
                 with advertise("misa", VERSION, ROLES["misa-cli"]["ringo.rtsp"]):
@@ -171,6 +193,7 @@ def create_app(root="output/gui", factory=build_engine):
             "outputs": "출력 항목",
             "buffer": "추적 버퍼",
             "api_model": "API 모델",
+            "semantic_base_url": "로컬 VLM 주소",
         }.get(field, "입력 및 출력 설정")
         return JSONResponse({"detail": label + "을 확인하세요."}, 422)
 
@@ -307,7 +330,7 @@ def create_app(root="output/gui", factory=build_engine):
             value, info, _ = drafts[settings.token]
             if settings.device != "cpu" and settings.device not in await run_in_threadpool(devices):
                 fail("사용할 수 없는 장치입니다. CPU를 선택하세요.")
-            if settings.semantic and not os.getenv(KEYS[settings.semantic]):
+            if settings.semantic in KEYS and not os.getenv(KEYS[settings.semantic]):
                 fail("선택한 공급자의 API 키가 설정되지 않았습니다.")
             if (
                 "rtsp" in settings.outputs
@@ -324,6 +347,7 @@ def create_app(root="output/gui", factory=build_engine):
                     fail("libx264 인코더를 설치하세요.")
             if shutil.disk_usage(root).free < RESERVE:
                 fail("저장 공간이 부족합니다.")
+            prune(root)
             try:
                 new = Job(root, value, info, settings, factory)
             except OSError:
@@ -344,6 +368,16 @@ def create_app(root="output/gui", factory=build_engine):
             fail("현재 상태에서 사용할 수 없는 동작입니다.", 409)
         return {"ok": True}
 
+    @app.get("/api/preview/{uid}/{kind}.jpg")
+    def preview_frame(uid: str, kind: Literal["original", "processed"], f: str = ""):
+        current = job
+        if not current or current.uid.hex != uid:
+            fail("미리보기를 찾지 못했습니다.", 404)
+        data = current.preview_image(kind, f)
+        if data is None:
+            fail("아직 표시할 프레임이 없습니다.", 404)
+        return Response(content=data, media_type="image/jpeg")
+
     @app.get("/api/history")
     def results():
         rows = [data for _, data in history(root)]
@@ -363,6 +397,20 @@ def create_app(root="output/gui", factory=build_engine):
             for k, p in files(folder, record)
         ]
         return record
+
+    @app.delete("/api/results/{uid}")
+    def delete_result(uid: str):
+        nonlocal job
+        folder, _ = find(uid)
+        if folder.is_symlink() or not folder.resolve().is_relative_to(root):
+            fail("삭제할 수 없는 경로입니다.", 403)
+        try:
+            shutil.rmtree(folder)
+        except OSError:
+            fail("결과 폴더를 삭제하지 못했습니다.", 500)
+        if job and job.uid.hex == uid:
+            job = None
+        return {"ok": True}
 
     @app.get("/api/files/{uid}/{name:path}")
     def download(uid: str, name: str, view: bool = False):

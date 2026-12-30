@@ -17,5 +17,6 @@ Project license: AGPL-3.0. Dependencies and models retain their own licenses. Th
 | PyYAML | https://github.com/yaml/pyyaml |
 | HTTPX | https://github.com/encode/httpx |
 | lap | https://github.com/gatagat/lap |
+| README demo sample (`Video_Codec_Test_rush_hour_1080p25.y4m.webm`) | https://commons.wikimedia.org/wiki/File:Video_Codec_Test_rush_hour_1080p25.y4m.webm (CC0 1.0 Universal Public Domain Dedication, https://creativecommons.org/publicdomain/zero/1.0/) |
 
 No model weights are intentionally included. Obtain weights from official sources and check their terms. GStreamer plugin and codec distribution conditions, transitive dependencies, container contents and model licenses must be audited before publishing release binaries/images. OpenAI and Gemini usage is subject to provider terms.

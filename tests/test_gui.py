@@ -230,3 +230,132 @@ def test_stream_isolation_and_secret_redaction(tmp_path, video, monkeypatch):
         for url in ["state", "history", "results/" + uid]:
             body = c.get("/api/" + url).text
             assert "reader:private" not in body and "camera:8554" not in body
+
+
+def test_live_dropped_frames_done_and_binary_previews(tmp_path, video, monkeypatch):
+    from misa.gui import jobs, server
+    from misa.gui.video import inspect, source
+
+    sample = tmp_path / "sample.mp4"
+    sample.write_bytes(video)
+    monkeypatch.setattr(server, "inspect", lambda _: inspect(sample))
+
+    class DroppingLive:
+        def __init__(self, uri, stop):
+            self.stop = stop
+            self.queue = self
+            self.dropped = 7
+            self.reconnects = 1
+            self.reconnecting = False
+
+        def __iter__(self):
+            with source(sample) as (_, frames):
+                for raw in frames:
+                    if self.stop.wait(0.03):
+                        return
+                    yield raw, time.monotonic_ns()
+
+    monkeypatch.setattr(jobs, "LiveFrames", DroppingLive)
+    with client(tmp_path) as c:
+        token = c.post("/api/stream", json={"uri": "rtsp://camera:8554/in"}).json()["token"]
+        uid = c.post("/api/start", json={"token": token, "name": "live-drop", "outputs": ["jsonl"]}).json()["id"]
+        st = wait_for(c, lambda j: j["frames"] > 0 and "preview" in j)
+        assert st["preview"]["original"].startswith(f"/api/preview/{uid}/original.jpg?f=")
+        assert st["preview"]["processed"].startswith(f"/api/preview/{uid}/processed.jpg?f=")
+        orig = c.get(st["preview"]["original"])
+        proc = c.get(st["preview"]["processed"])
+        assert orig.status_code == 200 and orig.headers["content-type"] == "image/jpeg"
+        assert orig.content[:2] == b"\xff\xd8" and proc.content[:2] == b"\xff\xd8"
+        assert c.get(f"/api/preview/{uid}/processed.jpg?f=evicted-frame-id").status_code == 404
+        assert c.post(f"/api/jobs/{uid}/stop").is_success
+        done = finished(c)
+        assert done["state"] == "done" and done["dropped"] == 7 and done["reconnects"] == 1
+
+
+def test_live_frames_reconnect_and_stop(tmp_path, video, monkeypatch):
+    from contextlib import contextmanager
+    from misa.gui import video as vmod
+
+    sample = tmp_path / "sample.mp4"
+    sample.write_bytes(video)
+    calls = {"n": 0}
+    real_source = vmod.source
+
+    @contextmanager
+    def flaky_source(_uri):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OSError("transient disconnect")
+        with real_source(sample) as ctx:
+            yield ctx
+
+    monkeypatch.setattr(vmod, "source", flaky_source)
+    stop = Event()
+    live = vmod.LiveFrames("rtsp://example:8554/live", stop, reconnect_attempts=2, initial_delay=0.01, max_delay=0.02)
+    frames = []
+    for item in live:
+        frames.append(item)
+        if len(frames) >= 2:
+            stop.set()
+            break
+    assert len(frames) == 2 and live.reconnects == 1
+
+
+def test_async_live_sink_does_not_block(tmp_path):
+    from misa.gui.jobs import Options, Sink
+    from misa.domain import Frame, ProcessingResult, ShinigamiEye
+    from uuid import uuid4
+
+    opts = Options(token="a" * 32, name="slow", outputs=["jsonl"])
+    sink = Sink("jsonl", tmp_path, opts, fps=10, async_mode=True)
+    gate = Event()
+    orig_publish = sink.writer.publish
+
+    def slow_publish(res):
+        gate.wait(0.4)
+        orig_publish(res)
+
+    sink.writer.publish = slow_publish
+    t0 = time.monotonic()
+    for seq in range(5):
+        res = ProcessingResult(Frame(uuid4(), seq, np.zeros((16, 16, 3), dtype=np.uint8), seq),
+                               ShinigamiEye("t", "t"), [], [], 0.1)
+        sink.write(res, res.frame.data, 100)
+    elapsed = time.monotonic() - t0
+    gate.set()
+    sink.finish()
+    assert elapsed < 0.2
+    assert sink.snapshot_state()["status"] == "done"
+
+
+def test_result_delete_and_retention_pruning(tmp_path, video, monkeypatch):
+    with client(tmp_path) as c:
+        uid1 = c.post("/api/start", json=probe(c, video)).json()["id"]
+        assert finished(c)["state"] == "done"
+        assert c.delete("/api/results/" + uid1, headers={"X-Misa": ""}).status_code == 403
+        assert c.delete("/api/results/" + uid1).status_code == 200
+        assert c.get("/api/results/" + uid1).status_code == 404
+        assert c.get("/api/history").json() == []
+
+        monkeypatch.setenv("MISA_GUI_MAX_SESSIONS", "1")
+        uid2 = c.post("/api/start", json=probe(c, video)).json()["id"]
+        assert finished(c)["state"] == "done"
+        uid3 = c.post("/api/start", json=probe(c, video)).json()["id"]
+        assert finished(c)["state"] == "done"
+    with client(tmp_path) as c:
+        ids = [r["id"] for r in c.get("/api/history").json()]
+        assert ids == [uid3]
+
+
+def test_local_vlm_gui_options(tmp_path, video):
+    with client(tmp_path) as c:
+        opts = probe(c, video)
+        # Non-loopback local VLM requires consent.
+        bad = opts | {"semantic": "local", "semantic_base_url": "http://10.0.0.5:11434/v1", "api_model": "qwen2.5vl:7b"}
+        assert c.post("/api/start", json=bad).status_code == 422
+        # Loopback local VLM works without consent or cloud API key.
+        good = opts | {"semantic": "local", "semantic_base_url": "http://127.0.0.1:11434/v1", "api_model": "qwen2.5vl:7b"}
+        r = c.post("/api/start", json=good)
+        assert r.status_code == 200
+        assert finished(c)["state"] == "done"
+

@@ -19,6 +19,7 @@ const names = {
 const states = {
   starting: "분석 준비 중",
   running: "분석 중",
+  reconnecting: "재연결 중",
   paused: "일시정지됨",
   finishing: "마무리 중",
   done: "완료",
@@ -29,7 +30,7 @@ const states = {
   waiting: "대기",
   writing: "기록 중",
 };
-const active = (j) => j && ["starting", "running", "paused", "finishing"].includes(j.state);
+const active = (j) => j && ["starting", "running", "reconnecting", "paused", "finishing"].includes(j.state);
 const steps = ["inputStep", "analysisStep", "outputStep"];
 const titles = ["입력 선택", "분석 설정", "출력 설정"];
 const bytes = (n) =>
@@ -323,9 +324,18 @@ function wizard() {
   text("back", step ? "이전" : "초기화");
   text("next", ["분석 설정으로 →", "출력 설정으로 →", "분석 시작"][step]);
   group("apiBox", $("external").checked);
+  const isLocalVlm = $("provider").value === "local";
+  group("localUrlBox", $("external").checked && isLocalVlm);
   group("bufferBox", $("tracking").checked);
   group("segBox", $("segment").checked);
-  text("keyState", keys[$("provider").value] ? "API 키 설정됨" : "엔진에 API 키가 없습니다.");
+  text(
+    "keyState",
+    isLocalVlm
+      ? "로컬 루프백 VLM은 외부 전송 동의와 API 키가 필요하지 않습니다."
+      : keys[$("provider").value]
+        ? "API 키 설정됨"
+        : "엔진에 API 키가 없습니다.",
+  );
   const outputs = values("outputs");
   group("rtspOptions", outputs.includes("rtsp"));
   group("imageOptions", outputs.includes("images"));
@@ -352,7 +362,11 @@ function wizard() {
       ? "미리보기 단계에서는 분석 결과를 저장하지 않습니다."
       : $("name").value +
           "   /   " +
-          ($("external").checked ? "외부 전송 동의 필요" : "외부 전송 없음") +
+          ($("external").checked
+            ? isLocalVlm
+              ? "로컬 VLM 분석"
+              : "외부 전송 동의 필요"
+            : "외부 전송 없음") +
           (step === 2 ? "   /   출력 " + outputs.length + "개" : ""),
   );
   const hint = !outputs.length
@@ -369,7 +383,7 @@ function wizard() {
     !online ||
     active(current) ||
     starting ||
-    (step > 0 && $("external").checked && !keys[$("provider").value]) ||
+    (step > 0 && $("external").checked && !isLocalVlm && !keys[$("provider").value]) ||
     (step === 2 && !!hint);
 }
 $("threshold").oninput = () => {
@@ -379,7 +393,9 @@ $("confidence").oninput = () => {
   $("threshold").value = $("confidence").value;
 };
 $("provider").onchange = () => {
-  $("api_model").value = $("provider").value === "openai" ? "gpt-4.1-mini" : "gemini-2.5-flash";
+  const v = $("provider").value;
+  $("api_model").value = v === "openai" ? "gpt-4.1-mini" : v === "gemini" ? "gemini-2.5-flash" : "qwen2.5vl:7b";
+  wizard();
 };
 $("wizard").oninput = wizard;
 $("segment").onchange = () => {
@@ -404,7 +420,7 @@ function settings() {
     images: values("images"),
     layers: values("layers"),
   };
-  for (const id of ["name", "model", "device", "seg_model", "api_model"])
+  for (const id of ["name", "model", "device", "seg_model", "api_model", "semantic_base_url"])
     if (!$(id).disabled) data[id] = $(id).value.trim();
   for (const id of ["size", "confidence", "buffer", "interval", "fps", "seconds"])
     if (!$(id).disabled) data[id] = Number($(id).value);
@@ -412,6 +428,13 @@ function settings() {
   if (data.outputs.includes("rtsp")) data.destination = $("destination").value.trim();
   if ($("external").checked) data.semantic = $("provider").value;
   return data;
+}
+function isLoopback(url) {
+  try {
+    return ["127.0.0.1", "localhost", "[::1]", "::1"].includes(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 $("wizard").onsubmit = async (e) => {
   e.preventDefault();
@@ -427,7 +450,9 @@ $("wizard").onsubmit = async (e) => {
     return;
   }
   const data = settings();
-  if (data.semantic) {
+  const needsConsent =
+    data.semantic && (data.semantic !== "local" || !isLoopback(data.semantic_base_url));
+  if (needsConsent) {
     data.consent = await ask(
       "외부 전송을 허용할까요?",
       data.semantic +
@@ -506,6 +531,9 @@ function renderMonitor() {
   const messages = [j.error];
   if (j.state === "starting")
     messages.push("모델과 입력을 준비하고 있습니다. 첫 모델 다운로드에 시간이 걸릴 수 있습니다.");
+  if (j.state === "reconnecting")
+    messages.push("스트림 재연결 중 (" + (j.reconnects || 0) + "회 시도)");
+  else if (j.reconnects) messages.push("재연결 " + j.reconnects + "회");
   if (frozen && running) messages.push("미리보기 정지 · 분석과 출력은 계속됩니다.");
   if (j.storage_warning || free < 64 * 1024 * 1024) messages.push("저장 공간과 쓰기 권한을 확인하세요.");
   if (j.segmentation_errors) messages.push("분리 오류 " + j.segmentation_errors + "건");
@@ -547,7 +575,10 @@ function renderMonitor() {
     Object.entries(j.outputs)
       .map(
         ([k, v]) =>
-          k.toUpperCase() + " " + (k === "rtsp" && v.status === "writing" ? "송출 중" : states[v.status]),
+          k.toUpperCase() +
+          " " +
+          (k === "rtsp" && v.status === "writing" ? "송출 중" : states[v.status]) +
+          (v.dropped ? " (폐기 " + v.dropped + ")" : ""),
       )
       .join(" · "),
   );
@@ -646,12 +677,25 @@ $("objects").onclick = $("processed").onclick = (e) => {
   });
   const info = $("analysisInfo");
   info.replaceChildren();
-  add(info, "p", "독립 분리 윤곽 " + p.segmentations.length + "개 · 추적 ID는 이 작업에서만 유효합니다.");
+  const linked = p.segmentations.filter((s) => s.detection_id).length;
+  add(
+    info,
+    "p",
+    (linked ? "객체 연결 분리 윤곽 " + linked + "개" : "분리 윤곽 " + p.segmentations.length + "개") +
+      " · 추적 ID는 이 작업에서만 유효합니다.",
+  );
   for (const a of p.analyses) add(info, "p", "전체 화면 분석 #" + a.sequence_number + " · " + a.text);
   const index = e.target.id === "processed" ? hit(e, p) : 0;
-  focusImage = new Image();
-  focusImage.onload = () => pick(Math.max(0, index));
-  focusImage.src = p.processed;
+  const loaded = $("processed");
+  if ($("original").dataset.frame === p.frame_id && loaded.complete && loaded.naturalWidth > 0) {
+    focusImage = loaded;
+    pick(Math.max(0, index));
+  } else {
+    focusImage = new Image();
+    focusImage.onload = () => pick(Math.max(0, index));
+    focusImage.onerror = () => text("detailStatus", "미리보기 캐시가 만료되었습니다. 모니터로 돌아가세요.");
+    focusImage.src = p.processed;
+  }
   detailStatus();
 };
 function detailStatus() {
@@ -769,9 +813,22 @@ async function historyList() {
     }
     if (pictures.length) box.append(imageList);
     add(box, "hr", "");
+    const actions = add(box, "div", "", "row");
     const b = button("설정 복사 후 새 분석", () => copySettings(j));
     b.disabled = !!active(current);
-    box.append(b);
+    const del = button("결과 삭제", async () => {
+      if (await ask("이 결과를 삭제할까요?", j.name + " 폴더와 저장된 파일이 영구 삭제됩니다.", "삭제")) {
+        try {
+          await api("results/" + j.id, "DELETE");
+          selected = null;
+          historyList();
+        } catch (e) {
+          error(e.message);
+        }
+      }
+    });
+    del.className = "danger";
+    actions.append(b, del);
   } catch (e) {
     error(e.message);
   }

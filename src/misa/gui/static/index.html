@@ -173,7 +173,7 @@
               </div>
               <hr />
               <label class="toggle"><input id="segment" type="checkbox" />객체 분리</label>
-              <p>별도 모델로 객체 윤곽과 마스크를 생성합니다.</p>
+              <p>분리 모델 1회 추론으로 탐지·윤곽·마스크를 함께 생성합니다.</p>
               <label id="segBox" hidden
                 >분리 모델<select id="seg_model">
                   <option>yolo26n-seg.pt</option>
@@ -182,24 +182,34 @@
               >
               <hr />
               <label class="toggle"><input id="external" type="checkbox" />의미 분석</label>
-              <p class="warn">허용하면 배경과 사람이 포함된 전체 프레임 JPEG가 외부 API로 전송됩니다.</p>
+              <p id="semanticNotice" class="warn">
+                허용하면 배경과 사람이 포함된 전체 프레임 JPEG가 선택한 VLM으로 전송됩니다.
+              </p>
               <div id="apiBox" hidden>
                 <div class="row">
                   <label
                     >공급자<select id="provider">
                       <option value="openai">OpenAI</option>
                       <option value="gemini">Gemini</option>
+                      <option value="local">로컬 VLM (OpenAI 호환)</option>
                     </select></label
                   >
                   <label
                     >요청 간격(초)<input type="number" id="seconds" value="5" min="1" max="3600" required
                   /></label>
                 </div>
+                <label id="localUrlBox" hidden
+                  >로컬 VLM 주소<input
+                    id="semantic_base_url"
+                    value="http://127.0.0.1:11434/v1"
+                    placeholder="http://127.0.0.1:11434/v1"
+                    autocomplete="off"
+                /></label>
                 <label
                   >API 모델<input
                     id="api_model"
                     value="gpt-4.1-mini"
-                    pattern="[A-Za-z0-9._\-]{1,100}"
+                    pattern="[A-Za-z0-9._:/\-]{1,100}"
                     required
                 /></label>
                 <p id="keyState"></p>
